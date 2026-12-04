@@ -1,0 +1,299 @@
+@startuml 47_Class_Diagram
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 10
+skinparam ClassBorderColor #336699
+skinparam ClassBackgroundColor #EEF4FF
+skinparam ClassHeaderBackgroundColor #336699
+skinparam ClassHeaderFontColor #FFFFFF
+skinparam ArrowColor #333333
+skinparam NoteBackgroundColor #FFFACD
+skinparam NoteBorderColor #999999
+skinparam PackageBorderColor #AAAAAA
+skinparam PackageBackgroundColor #F8F8F8
+
+title Class Diagram — Sistem POS & QR Self-Order Kopilivium
+
+' ===================== ENUMS =====================
+package "Enumerasi" {
+  enum UserRole {
+    admin
+    kasir
+    dapur
+  }
+  enum TableStatus {
+    available
+    occupied
+    reserved
+  }
+  enum OrderSource {
+    qr_self_order
+    pos_manual
+  }
+  enum OrderType {
+    dine_in
+    take_away
+  }
+  enum OrderStatus {
+    pending
+    confirmed
+    preparing
+    ready
+    completed
+    cancelled
+  }
+  enum PaymentMethod {
+    cash
+    qris
+    transfer
+    midtrans
+  }
+  enum PaymentStatus {
+    pending
+    paid
+    failed
+    expired
+    refunded
+  }
+}
+
+' ===================== DATA MODELS =====================
+package "Model Data (Prisma)" {
+
+  class User {
+    + id : String <<PK, UUID>>
+    + name : String
+    + email : String <<UNIQUE>>
+    + passwordHash : String
+    + role : UserRole
+    + isActive : Boolean
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class Table {
+    + id : String <<PK, UUID>>
+    + tableNumber : String <<UNIQUE>>
+    + capacity : Int
+    + status : TableStatus
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class QrSession {
+    + id : String <<PK, UUID>>
+    + tableId : String <<FK>>
+    + sessionToken : String <<UNIQUE>>
+    + qrCodeUrl : String?
+    + isActive : Boolean
+    + expiresAt : DateTime
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class MenuCategory {
+    + id : String <<PK, UUID>>
+    + name : String
+    + description : String?
+    + displayOrder : Int
+    + isActive : Boolean
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class Menu {
+    + id : String <<PK, UUID>>
+    + categoryId : String <<FK>>
+    + name : String
+    + description : String?
+    + price : Decimal
+    + imageUrl : String?
+    + isAvailable : Boolean
+    + stockCount : Int?
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class Order {
+    + id : String <<PK, UUID>>
+    + orderNumber : String <<UNIQUE>>
+    + tableId : String? <<FK>>
+    + qrSessionId : String? <<FK>>
+    + userId : String? <<FK>>
+    + orderSource : OrderSource
+    + orderType : OrderType
+    + status : OrderStatus
+    + subtotal : Decimal
+    + taxAmount : Decimal
+    + totalAmount : Decimal
+    + notes : String?
+    + customerName : String?
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class OrderItem {
+    + id : String <<PK, UUID>>
+    + orderId : String <<FK>>
+    + menuId : String <<FK>>
+    + menuName : String
+    + menuPrice : Decimal
+    + quantity : Int
+    + subtotal : Decimal
+    + notes : String?
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class Payment {
+    + id : String <<PK, UUID>>
+    + orderId : String <<FK, UNIQUE>>
+    + paymentMethod : PaymentMethod
+    + paymentChannel : String?
+    + status : PaymentStatus
+    + amount : Decimal
+    + midtransOrderId : String?
+    + midtransTransactionId : String?
+    + snapToken : String?
+    + paymentUrl : String?
+    + paidAt : DateTime?
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class Setting {
+    + id : String <<PK, UUID>>
+    + key : String <<UNIQUE>>
+    + value : String
+    + label : String
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+}
+
+' ===================== SERVICE CLASSES =====================
+package "Service Layer (Backend)" {
+
+  class AuthService {
+    + login(email: String, password: String) : Promise<{token, user}>
+    + getProfile(userId: String) : Promise<User>
+  }
+
+  class UsersService {
+    - SALT_ROUNDS : Int = 12
+    + findAll() : Promise<User[]>
+    + findById(id: String) : Promise<User>
+    + create(dto: CreateUserDto) : Promise<User>
+    + update(id: String, dto: UpdateUserDto) : Promise<User>
+    + delete(id: String) : Promise<User>
+  }
+
+  class TablesService {
+    + findAll() : Promise<Table[]>
+    + findById(id: String) : Promise<Table>
+    + create(dto: CreateTableDto) : Promise<Table>
+    + update(id: String, dto: UpdateTableDto) : Promise<Table>
+    + delete(id: String) : Promise<Table>
+    + generateQrSession(tableId: String) : Promise<{session, qrUrl}>
+    + generateAllQrSessions() : Promise<Result[]>
+    + getActiveSession(tableId: String) : Promise<QrSession>
+  }
+
+  class QrSessionsService {
+    + validateToken(token: String) : Promise<{sessionId, table, expiresAt}>
+    + closeSession(token: String) : Promise<{message}>
+  }
+
+  class MenuCategoriesService {
+    + findAll(onlyActive: Boolean) : Promise<MenuCategory[]>
+    + findById(id: String) : Promise<MenuCategory>
+    + create(dto: CreateMenuCategoryDto) : Promise<MenuCategory>
+    + update(id: String, dto: UpdateMenuCategoryDto) : Promise<MenuCategory>
+    + delete(id: String) : Promise<MenuCategory>
+  }
+
+  class MenusService {
+    + findAll(onlyAvailable: Boolean) : Promise<Menu[]>
+    + findById(id: String) : Promise<Menu>
+    + create(dto: CreateMenuDto, imageUrl?: String) : Promise<Menu>
+    + update(id: String, dto: UpdateMenuDto, imageUrl?: String) : Promise<Menu>
+    + delete(id: String) : Promise<Menu>
+  }
+
+  class OrdersService {
+    - getTaxEnabled() : Promise<Boolean>
+    - getTaxRate() : Promise<Number>
+    + create(dto: CreateOrderDto, userId?: String) : Promise<Order>
+    + findAll(filters: OrderFilters) : Promise<{orders, total}>
+    + findById(id: String) : Promise<Order>
+    + updateStatus(id: String, dto: UpdateOrderStatusDto) : Promise<Order>
+    + getQueue() : Promise<Order[]>
+  }
+
+  class PaymentsService {
+    - snap : MidtransClient.Snap
+    + initiatePayment(dto: InitiatePaymentDto) : Promise<{payment, snapToken, paymentUrl}>
+    + handleWebhook(body: WebhookBody) : Promise<{message}>
+    + confirmCash(dto: CashConfirmDto) : Promise<{payment, change}>
+  }
+
+  class ReportsService {
+    - getDateRange(filter: DateRangeFilter) : {start, end}
+    + getSalesReport(filter: DateRangeFilter) : Promise<SalesReport>
+    + getTopMenus(filter: DateRangeFilter) : Promise<TopMenu[]>
+    + getByChannel(filter: DateRangeFilter) : Promise<ChannelReport>
+  }
+
+  class SettingsService {
+    + findAll() : Promise<Setting[]>
+    + get(key: String) : Promise<Setting>
+    + upsert(key: String, value: String, label: String) : Promise<Setting>
+    + updateMany(settings: SettingDto[]) : Promise<Setting[]>
+  }
+
+  class SocketEmitter <<static>> {
+    {static} + newOrder(order: Object) : void
+    {static} + orderStatusUpdate(orderId: String, status: String, tableId?: String) : void
+    {static} + paymentConfirmed(orderId: String, tableId?: String) : void
+    {static} + kitchenOrderReady(orderId: String) : void
+  }
+}
+
+' ===================== RELASI MODEL =====================
+Table          "1" --> "0..*" QrSession    : has
+Table          "1" --> "0..*" Order        : has
+QrSession      "1" --> "0..*" Order        : linked to
+User           "1" --> "0..*" Order        : creates (kasir)
+MenuCategory   "1" --> "1..*" Menu         : contains
+Order          "1" --> "1..*" OrderItem    : consists of
+Menu           "1" --> "0..*" OrderItem    : referenced in
+Order          "1" --> "0..1" Payment      : paid by
+
+' ===================== RELASI SERVICE → MODEL =====================
+AuthService          ..> User              : uses
+UsersService         ..> User              : manages
+TablesService        ..> Table             : manages
+TablesService        ..> QrSession         : manages
+QrSessionsService    ..> QrSession         : validates/closes
+MenuCategoriesService ..> MenuCategory     : manages
+MenusService         ..> Menu              : manages
+OrdersService        ..> Order             : manages
+OrdersService        ..> OrderItem         : manages
+OrdersService        ..> SocketEmitter     : uses
+PaymentsService      ..> Payment           : manages
+PaymentsService      ..> SocketEmitter     : uses
+ReportsService       ..> Order             : reads
+ReportsService       ..> OrderItem         : reads
+SettingsService      ..> Setting           : manages
+
+' ===================== ENUM RELASI =====================
+User       --> UserRole
+Table      --> TableStatus
+Order      --> OrderSource
+Order      --> OrderType
+Order      --> OrderStatus
+Payment    --> PaymentMethod
+Payment    --> PaymentStatus
+
+@enduml

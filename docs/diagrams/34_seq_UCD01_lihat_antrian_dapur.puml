@@ -1,0 +1,51 @@
+@startuml 34_Sequence_UCD01_Lihat_Antrian_Dapur
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #0055AA
+skinparam ParticipantBackgroundColor #DAE8FC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-D01: Lihat Antrian Pesanan Dapur\n(Dapur)
+
+actor "Dapur" as DPR
+participant "POS Web\n(KitchenPage)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+database "PostgreSQL" as DB
+
+== Load Antrian Awal ==
+DPR -> WEB : Login → Buka KitchenPage
+WEB -> BE : GET /api/orders/queue\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir','dapur')
+AUTH --> BE : OK {role:'dapur'}
+BE -> DB : SELECT * FROM orders\nWHERE status NOT IN ('completed','cancelled')\nORDER BY created_at ASC\nINCLUDE orderItems, table
+DB --> BE : [active orders]
+BE --> WEB : 200 OK [orders]
+deactivate BE
+
+WEB -> SOC : socket.emit('join:room', 'room:kitchen')
+SOC --> WEB : Joined room:kitchen
+
+WEB --> DPR : Tampil antrian pesanan\n(nomor, meja, items, status, waktu)
+
+== Realtime — Pesanan Baru Masuk ==
+note over SOC, WEB
+  Dipicu saat ada order baru
+  dari kasir (POS) atau customer (QR).
+end note
+SOC -> WEB : emit 'order:new' {order}
+WEB -> WEB : Tambah pesanan baru\nke state antrian
+WEB --> DPR : Pesanan baru muncul\ndi antrian otomatis
+
+== Realtime — Status Pesanan Berubah ==
+SOC -> WEB : emit 'order:status_update'\n{orderId, status}
+WEB -> WEB : Update status pesanan\ndi state antrian
+WEB --> DPR : Tampilan status berubah\ndi antrian
+@enduml

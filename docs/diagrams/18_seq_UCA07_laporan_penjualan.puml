@@ -1,0 +1,34 @@
+@startuml 18_Sequence_UCA07_Laporan_Penjualan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A07: Lihat Laporan Penjualan\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React + Recharts)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+ADM -> WEB : Buka "Laporan"\nSet rentang tanggal → Klik "Tampilkan"
+WEB -> BE : GET /api/reports/sales\n?startDate=...&endDate=...
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM orders\nWHERE status='completed'\nAND created_at BETWEEN ? AND ?
+DB --> BE : [order records]
+BE -> BE : Hitung totalRevenue,\ntotalOrders, avgOrderValue
+BE -> BE : Buat daily breakdown\n(groupBy tanggal, sum revenue)
+BE --> WEB : 200 OK {\n  summary:{totalRevenue,\n    totalOrders, avgOrderValue},\n  daily:[{date,revenue,orders}]\n}
+deactivate BE
+WEB -> WEB : Render Recharts\n(LineChart / BarChart)
+WEB --> ADM : Tampil grafik harian + ringkasan total
+@enduml

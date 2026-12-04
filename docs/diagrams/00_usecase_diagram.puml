@@ -1,0 +1,113 @@
+@startuml 00_UseCase_Diagram
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 10
+skinparam ActorBorderColor #333333
+skinparam UsecaseBorderColor #336699
+skinparam UsecaseBackgroundColor #DAE8FC
+skinparam ArrowColor #333333
+skinparam PackageBorderColor #666666
+skinparam PackageBackgroundColor #F8F8F8
+
+title Use Case Diagram\nSistem Informasi POS & QR Self-Order — Kopilivium
+
+actor "Admin"    as ADM #LightCoral
+actor "Kasir"    as KSR #LightGreen
+actor "Dapur"    as DPR #LightBlue
+actor "Customer" as CST #LightYellow
+
+rectangle "Sistem POS & QR Self-Order Kopilivium" {
+
+  ' ── LOGIN / LOGOUT ────────────────────────────
+  package "Autentikasi" {
+    usecase "UC-00\nLogin"  as UC00
+    usecase "UC-00b\nLogout" as UC00b
+  }
+
+  ' ── ADMIN ONLY ────────────────────────────────
+  package "Manajemen (Admin)" {
+    usecase "UC-A01\nKelola User"              as UCA01
+    usecase "UC-A02\nTambah Meja"              as UCA02
+    usecase "UC-A03\nEdit & Hapus Meja"        as UCA03
+    usecase "UC-A04\nKelola Kategori Menu"     as UCA04
+    usecase "UC-A05\nKelola Menu Item"         as UCA05
+    usecase "UC-A06\nKelola Pengaturan Sistem" as UCA06
+    usecase "UC-A07\nLihat Laporan Penjualan"  as UCA07
+    usecase "UC-A08\nLihat Menu Terlaris\n& Per Channel" as UCA08
+  }
+
+  ' ── ADMIN + KASIR ─────────────────────────────
+  package "Operasional Meja & Pesanan (Admin + Kasir)" {
+    usecase "UC-AK01\nGenerate QR Code Meja"       as UCAK01
+    usecase "UC-AK02\nLihat Daftar & Detail Meja"  as UCAK02
+    usecase "UC-AK03\nLihat & Kelola\nAntrian Pesanan" as UCAK03
+    usecase "UC-AK04\nUpdate Status Pesanan"        as UCAK04
+    usecase "UC-AK05\nKonfirmasi\nPembayaran Cash"  as UCAK05
+  }
+
+  ' ── KASIR ONLY ────────────────────────────────
+  package "Kasir" {
+    usecase "UC-K01\nInput Pesanan\nManual (POS)"   as UCK01
+  }
+
+  ' ── DAPUR ─────────────────────────────────────
+  package "Dapur" {
+    usecase "UC-D01\nLihat Antrian\nPesanan Dapur"  as UCD01
+    usecase "UC-D02\nUpdate Status\nMasak"          as UCD02
+  }
+
+  ' ── CUSTOMER ──────────────────────────────────
+  package "Self-Order Customer" {
+    usecase "UC-C01\nScan QR &\nValidasi Sesi"       as UCC01
+    usecase "UC-C02\nLihat & Cari Menu"              as UCC02
+    usecase "UC-C03\nKelola Keranjang"               as UCC03
+    usecase "UC-C04\nCheckout &\nBuat Pesanan"       as UCC04
+    usecase "UC-C05\nPembayaran Digital\n(Midtrans)" as UCC05
+  }
+
+  ' ── INCLUDE / EXTEND ──────────────────────────
+  UC00  ..> UCA01  : <<extend>>
+  UCAK01 ..> UCAK02 : <<include>>
+  UCC04  ..> UCC03  : <<include>>
+  UCC05  ..> UCC04  : <<include>>
+}
+
+' ── ACTOR ASSOCIATIONS ────────────────────────────
+ADM --> UC00
+ADM --> UC00b
+ADM --> UCA01
+ADM --> UCA02
+ADM --> UCA03
+ADM --> UCA04
+ADM --> UCA05
+ADM --> UCA06
+ADM --> UCA07
+ADM --> UCA08
+ADM --> UCAK01
+ADM --> UCAK02
+ADM --> UCAK03
+ADM --> UCAK04
+ADM --> UCAK05
+
+KSR --> UC00
+KSR --> UC00b
+KSR --> UCAK01
+KSR --> UCAK02
+KSR --> UCAK03
+KSR --> UCAK04
+KSR --> UCAK05
+KSR --> UCK01
+
+DPR --> UC00
+DPR --> UC00b
+DPR --> UCD01
+DPR --> UCD02
+
+CST --> UCC01
+CST --> UCC02
+CST --> UCC03
+CST --> UCC04
+CST --> UCC05
+
+@enduml

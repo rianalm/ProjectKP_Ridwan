@@ -1,0 +1,50 @@
+@startuml 08_Sequence_UCA02_Tambah_Meja
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A02: Tambah Meja\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+ADM -> WEB : Buka "Manajemen Meja"
+WEB -> BE : GET /api/tables
+activate BE
+BE -> AUTH : authenticate()
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM tables
+DB --> BE : [tables]
+BE --> WEB : 200 OK [tables]
+deactivate BE
+WEB --> ADM : Tampilkan daftar meja
+
+ADM -> WEB : Klik "Tambah Meja"\nIsi {tableNumber, capacity}
+WEB -> BE : POST /api/tables\n{tableNumber, capacity}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+BE -> DB : SELECT FROM tables\nWHERE table_number = ?
+DB --> BE : null / existing record
+alt Nomor sudah ada
+  BE --> WEB : 400 "Table number already exists"
+  WEB --> ADM : Tampil pesan error
+else Nomor unik
+  BE -> DB : INSERT INTO tables\n{table_number, capacity,\nstatus:'available'}
+  DB --> BE : table record baru
+  BE --> WEB : 201 Created {table}
+  deactivate BE
+  WEB --> ADM : Notifikasi "Meja berhasil ditambahkan"\nMeja baru tampil di list
+end
+@enduml

@@ -1,0 +1,71 @@
+@startuml 22_Sequence_UCAK01_Generate_QR
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #007700
+skinparam ParticipantBackgroundColor #D5E8D4
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-AK01: Generate QR Code Meja\n(Admin / Kasir)
+
+actor "Admin/Kasir" as STF
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "qrcode\n(Library)" as QRLIB
+database "PostgreSQL" as DB
+
+== Generate QR Satu Meja ==
+STF -> WEB : Klik "Generate QR" pada meja
+WEB -> BE : POST /api/tables/:id/generate-qr\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : OK
+BE -> DB : SELECT FROM tables WHERE id=?
+DB --> BE : table / null
+alt Meja tidak ada
+  BE --> WEB : 404 Not Found
+  WEB --> STF : Tampil error
+else Meja ada
+  BE -> DB : UPDATE qr_sessions\nSET is_active=false\nWHERE table_id=? AND is_active=true
+  DB --> BE : OK
+  BE -> BE : Generate UUID → sessionToken
+  BE -> BE : URL = CUSTOMER_APP_URL\n+"/menu?token="+sessionToken
+  BE -> QRLIB : QRCode.toDataURL(url,\n{width:400, margin:2})
+  QRLIB --> BE : base64 PNG dataURI
+  BE -> BE : expiresAt = now + 1 tahun
+  BE -> DB : INSERT INTO qr_sessions\n{tableId, sessionToken,\nqrCodeUrl, isActive:true, expiresAt}
+  DB --> BE : QrSession record
+  BE -> DB : UPDATE tables\nSET status='occupied' WHERE id=?
+  DB --> BE : OK
+  BE --> WEB : 201 Created\n{session:{...}, qrUrl}
+  deactivate BE
+  WEB --> STF : Tampil preview QR Code\n(render <img src=base64>)
+end
+
+== Generate QR Semua Meja ==
+STF -> WEB : Klik "Generate Semua QR"
+WEB -> BE : POST /api/tables/generate-all-qr
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM tables ORDER BY table_number
+DB --> BE : [all tables]
+loop Setiap meja
+  BE -> DB : SELECT FROM qr_sessions\nWHERE table_id=? AND is_active=true\nAND expires_at > now()
+  DB --> BE : existing / null
+  alt QR aktif ada
+    BE -> BE : status = 'skipped'
+  else Tidak ada
+    BE -> BE : Generate QR session baru
+    BE -> BE : status = 'generated'
+  end
+end
+BE --> WEB : 200 OK [{tableNumber, status}]
+deactivate BE
+WEB --> STF : Tampil ringkasan hasil generate
+@enduml

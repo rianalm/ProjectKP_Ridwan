@@ -1,0 +1,65 @@
+@startuml 36_Sequence_UCD02_Update_Status_Masak
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #0055AA
+skinparam ParticipantBackgroundColor #DAE8FC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-D02: Update Status Masak\n(Dapur)
+
+actor "Dapur" as DPR
+participant "POS Web\n(KitchenPage)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+participant "POS Web\n(Kasir)" as KSR
+participant "Customer\nWeb" as CWB
+database "PostgreSQL" as DB
+
+== Mulai Masak (confirmed → preparing) ==
+DPR -> WEB : Klik "Mulai Masak"\npada pesanan berstatus confirmed
+WEB -> BE : PATCH /api/orders/:id/status\n{status: "preparing"}\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir','dapur')
+AUTH --> BE : OK {role:'dapur'}
+BE -> BE : Zod validation
+BE -> DB : SELECT * FROM orders WHERE id=?
+DB --> BE : order {status:'confirmed', tableId}
+BE -> BE : Cek flow: confirmed → preparing = OK
+BE -> DB : UPDATE orders\nSET status='preparing' WHERE id=?
+DB --> BE : order terbaru
+BE -> SOC : SocketEmitter.orderStatusUpdate\n(orderId,'preparing',tableId)
+SOC -> WEB : emit 'order:status_update'\nke room:kitchen
+SOC -> KSR : emit 'order:status_update'\nke room:kasir
+SOC -> CWB : emit 'order:status_update'\nke room:table:{tableId}
+CWB --> CWB : Update status tampilan pelanggan
+BE --> WEB : 200 OK {order updated}
+deactivate BE
+WEB --> DPR : Status → "Sedang Dimasak"
+
+== Selesai Masak (preparing → ready) ==
+DPR -> WEB : Klik "Pesanan Siap"\npada pesanan berstatus preparing
+WEB -> BE : PATCH /api/orders/:id/status\n{status: "ready"}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir','dapur')
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM orders WHERE id=?
+DB --> BE : order {status:'preparing', tableId}
+BE -> BE : Cek flow: preparing → ready = OK
+BE -> DB : UPDATE orders\nSET status='ready' WHERE id=?
+DB --> BE : order terbaru
+BE -> SOC : SocketEmitter.orderStatusUpdate\n(orderId,'ready',tableId)
+SOC -> WEB : emit 'order:status_update'\nke room:kitchen
+SOC -> CWB : emit 'order:status_update'\nke room:table:{tableId}
+BE -> SOC : SocketEmitter.kitchenOrderReady(orderId)
+SOC -> KSR : emit 'kitchen:order_ready'\nke room:kasir
+KSR --> KSR : Notifikasi popup\n"Pesanan #XXX siap diantar!"
+BE --> WEB : 200 OK {order updated}
+deactivate BE
+WEB --> DPR : Status → "Siap"
+@enduml

@@ -1,0 +1,46 @@
+@startuml 15_Activity_UCA06_Kelola_Pengaturan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A06: Kelola Pengaturan Sistem\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Pengaturan";
+
+|Sistem|
+:GET /api/settings → tampilkan\nsemua konfigurasi (key-value);
+
+|Admin|
+:Melihat pengaturan saat ini:\n- Nama Kafe\n- Aktifkan Pajak (on/off)\n- Persentase Pajak;
+:Mengubah nilai pengaturan;
+:Klik "Simpan Pengaturan";
+
+|Sistem|
+:Validasi input;
+if (Valid?) then (Tidak)
+  :Return 400;
+  |Admin|
+  :Perbaiki input;
+  stop
+else (Ya)
+endif
+:Prisma.$transaction:\nupsert setiap key-value\n(update jika ada, insert jika baru);
+if (Berhasil?) then (Ya)
+  :Return 200\n{message: "Settings updated"};
+  |Admin|
+  :Notifikasi "Pengaturan disimpan";
+  :Pengaturan berlaku untuk\ntransaksi berikutnya;
+else (Tidak)
+  :Return 500;
+  |Admin|
+  :Tampil pesan error;
+endif
+stop
+@enduml

@@ -1,0 +1,66 @@
+@startuml 42_Sequence_UCC03_Kelola_Keranjang
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #996600
+skinparam ParticipantBackgroundColor #FFF2CC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFE6CC
+
+title Sequence Diagram — UC-C03: Kelola Keranjang\n(Customer)
+
+actor "Customer" as CST
+participant "Customer Web\n(MenuPage)" as MNU
+participant "Customer Web\n(CartPage)" as CRT
+participant "Zustand\n(Cart Store)" as ZST
+
+note over ZST
+  Keranjang dikelola sepenuhnya
+  di client-side (Zustand state).
+  Tidak ada API call sampai checkout.
+end note
+
+== Tambah Item ke Keranjang ==
+CST -> MNU : Klik "Tambah ke Keranjang"\npada item menu
+MNU --> CST : Tampil popup qty + catatan
+CST -> MNU : Set qty, isi catatan → Klik "Tambahkan"
+MNU -> ZST : addToCart({menuId, menuName,\nprice, qty, notes})
+ZST -> ZST : Cek apakah item sudah ada\ndi cart state
+alt Item sudah ada
+  ZST -> ZST : Tambah qty item existing
+else Item baru
+  ZST -> ZST : Push item baru ke cart array
+end
+ZST --> MNU : Cart state updated
+MNU --> CST : Badge keranjang update (+N)
+
+== Buka Keranjang ==
+CST -> CRT : Buka halaman CartPage
+CRT -> ZST : Baca cart state
+ZST --> CRT : [{menuId, menuName,\nprice, qty, notes}]
+CRT -> CRT : Hitung subtotal per item\nHitung total dari settings\n(tax rate dari context)
+CRT --> CST : Tampil isi keranjang\n+ subtotal + pajak + total
+
+== Edit Qty ==
+CST -> CRT : Klik tombol + atau -\npada item
+CRT -> ZST : updateQty(menuId, newQty)
+ZST -> ZST : Update qty item di state
+ZST --> CRT : Cart state updated
+CRT -> CRT : Recalculate total
+CRT --> CST : Tampilan total diperbarui
+
+== Hapus Item ==
+CST -> CRT : Klik ikon hapus pada item
+CRT -> ZST : removeItem(menuId)
+ZST -> ZST : Filter out item dari cart array
+ZST --> CRT : Cart state updated
+CRT -> CRT : Recalculate total
+CRT --> CST : Item hilang dari tampilan
+
+== Lanjut Checkout ==
+CST -> CRT : Klik "Lanjut Checkout"
+CRT --> CST : Redirect ke halaman checkout\n(UC-C04: Checkout & Buat Pesanan)
+@enduml

@@ -1,0 +1,67 @@
+@startuml 26_Sequence_UCAK03_Lihat_Antrian_Pesanan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #007700
+skinparam ParticipantBackgroundColor #D5E8D4
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-AK03: Lihat & Kelola Antrian Pesanan\n(Admin / Kasir)
+
+actor "Admin/Kasir" as STF
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+database "PostgreSQL" as DB
+
+== Load Antrian Awal ==
+STF -> WEB : Buka "Antrian Pesanan"
+WEB -> BE : GET /api/orders/queue\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir','dapur')
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM orders\nWHERE status NOT IN\n('completed','cancelled')\nORDER BY created_at ASC\nINCLUDE orderItems, table
+DB --> BE : [active orders]
+BE --> WEB : 200 OK [orders]
+deactivate BE
+WEB -> SOC : socket.emit('join:room', 'room:kasir')
+SOC --> WEB : Joined room:kasir
+WEB --> STF : Tampil antrian pesanan
+
+== Update Realtime (saat ada pesanan baru) ==
+SOC -> WEB : emit 'order:new' {order}
+WEB -> WEB : Tambahkan pesanan baru\nke state antrian
+WEB --> STF : Antrian otomatis diperbarui
+
+== Update Realtime (status berubah) ==
+SOC -> WEB : emit 'order:status_update'\n{orderId, status}
+WEB -> WEB : Update status pesanan\ndi state antrian
+WEB --> STF : Tampilan status berubah realtime
+
+== Lihat Detail Pesanan ==
+STF -> WEB : Klik pesanan tertentu
+WEB -> BE : GET /api/orders/:id
+activate BE
+BE -> DB : SELECT * FROM orders WHERE id=?\nINCLUDE orderItems, table, user, payment
+DB --> BE : order detail
+BE --> WEB : 200 OK {order detail}
+deactivate BE
+WEB --> STF : Tampil detail lengkap
+
+== Filter Pesanan ==
+STF -> WEB : Set filter (status / tanggal)
+WEB -> BE : GET /api/orders\n?status=...&date=...
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM orders WHERE ...\nORDER BY created_at DESC
+DB --> BE : [filtered orders]
+BE --> WEB : 200 OK [orders]
+deactivate BE
+WEB --> STF : Tampil pesanan terfilter
+@enduml

@@ -1,0 +1,78 @@
+@startuml 45_Activity_UCC05_Pembayaran_Digital
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #996600
+skinparam ActivityBackgroundColor #FFF2CC
+skinparam ActivityDiamondBackgroundColor #FFE6CC
+
+title Activity Diagram — UC-C05: Pembayaran Digital (Midtrans)\n(Customer)
+
+|Customer|
+start
+:Halaman pembayaran terbuka\nsetelah order dibuat (UC-C04);
+:Melihat total tagihan;
+:Memilih metode:\n- QRIS\n- Transfer Bank Virtual Account\n- E-Wallet;
+:Klik "Bayar Sekarang";
+
+|Sistem (Backend)|
+:Terima POST /api/payments/initiate\n{orderId, paymentMethod};
+:Ambil data order & items dari DB;
+if (Order valid & belum paid?) then (Tidak)
+  :Return error 404 / 400;
+  |Customer|
+  :Tampil pesan error;
+  stop
+else (Ya)
+endif
+:Buat midtransOrderId:\n= orderNumber + "-" + timestamp;
+:Susun item_details dari orderItems;
+if (taxAmount > 0?) then (Ya)
+  :Tambah line item "PPN 11%";
+else (Tidak)
+endif
+:Panggil Midtrans Snap API:\nsnap.createTransaction(details);
+if (API berhasil?) then (Ya)
+  :Dapat snapToken & paymentUrl;
+else (Error / dev mode)
+  :Gunakan mock token (dev);
+endif
+:UPSERT payments record\n{status:'pending', snapToken, paymentUrl};
+:Return {snapToken, paymentUrl};
+
+|Customer|
+:Buka Midtrans Snap popup\n(menggunakan snapToken);
+
+|Midtrans|
+:Tampilkan halaman pembayaran;
+
+|Customer|
+:Lakukan pembayaran\n(scan QRIS / transfer VA);
+
+|Midtrans|
+:Proses transaksi;
+:Kirim webhook ke backend;
+
+|Sistem (Backend)|
+:Terima POST /api/payments/webhook;
+:Validasi signature SHA512;
+if (Signature valid?) then (Tidak - prod)
+  :Return 400 tolak request;
+  stop
+else (Ya / dev)
+endif
+:Map transaction_status ke status internal;
+if (Status = "paid"?) then (Ya)
+  :UPDATE payment status='paid', paidAt=now();
+  :UPDATE order status='confirmed';
+  :Broadcast Socket.io:\n- payment:confirmed ke kasir\n- order:status_update ke customer;
+else (failed / expired)
+  :UPDATE payment status accordingly;
+endif
+
+|Customer|
+:Terima notifikasi realtime\n"Pembayaran berhasil!";
+:Diarahkan ke halaman\nstatus pesanan;
+stop
+@enduml

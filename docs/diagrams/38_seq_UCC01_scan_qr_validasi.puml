@@ -1,0 +1,51 @@
+@startuml 38_Sequence_UCC01_Scan_QR_Validasi
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #996600
+skinparam ParticipantBackgroundColor #FFF2CC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFE6CC
+
+title Sequence Diagram — UC-C01: Scan QR & Validasi Sesi\n(Customer)
+
+actor "Customer" as CST
+participant "Customer Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Socket.io\nServer" as SOC
+database "PostgreSQL" as DB
+
+CST -> CST : Scan QR Code di meja\n(kamera smartphone)
+CST -> WEB : Browser buka URL:\n/menu?token={sessionToken}
+
+WEB -> WEB : Baca token dari URL params
+WEB -> BE : GET /api/qr-sessions/validate/{token}
+activate BE
+BE -> DB : SELECT * FROM qr_sessions\nWHERE session_token = ?\nINCLUDE table{id,tableNumber,capacity,status}
+DB --> BE : session / null
+
+alt Tidak ditemukan
+  BE --> WEB : 404 "Invalid QR code"
+  WEB --> CST : Halaman error "QR tidak valid"
+else is_active = false
+  BE --> WEB : 400 "QR deactivated"
+  WEB --> CST : Error "QR tidak aktif"
+else expires_at sudah lewat
+  BE -> DB : UPDATE qr_sessions\nSET is_active=false WHERE id=?
+  DB --> BE : OK
+  BE --> WEB : 400 "QR expired"
+  WEB --> CST : Error "QR kadaluarsa"
+else Semua valid
+  BE --> WEB : 200 OK {\n  sessionId,\n  table:{id,tableNumber,capacity},\n  expiresAt\n}
+  deactivate BE
+
+  WEB -> WEB : Simpan sessionId & tableId\ndi Zustand store
+  WEB -> SOC : socket.emit('join:room',\n'room:table:{tableId}')
+  SOC --> WEB : Joined room:table:{tableId}
+
+  WEB --> CST : Redirect ke halaman menu digital\n(UC-C02: Lihat & Cari Menu)
+end
+@enduml

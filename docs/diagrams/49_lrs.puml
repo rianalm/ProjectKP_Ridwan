@@ -1,0 +1,144 @@
+@startuml 49_LRS
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 9
+skinparam ClassBorderColor #336699
+skinparam ClassBackgroundColor #F0F4FF
+skinparam ClassHeaderBackgroundColor #336699
+skinparam ClassHeaderFontColor #FFFFFF
+skinparam ArrowColor #CC3333
+skinparam ArrowThickness 1.5
+
+title Logical Record Structure (LRS)\nSistem POS & QR Self-Order — Kopilivium
+
+class "users" as T_USR << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  name : VARCHAR(255) NOT NULL
+  email : VARCHAR(255) NOT NULL UNIQUE
+  password_hash : VARCHAR(255) NOT NULL
+  role : ENUM('admin','kasir','dapur') NOT NULL DEFAULT 'kasir'
+  is_active : BOOLEAN NOT NULL DEFAULT TRUE
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "tables" as T_TBL << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  table_number : VARCHAR(50) NOT NULL UNIQUE
+  capacity : INT NOT NULL DEFAULT 4
+  status : ENUM('available','occupied','reserved') NOT NULL DEFAULT 'available'
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "qr_sessions" as T_QRS << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  *table_id : VARCHAR(36) NOT NULL FK → tables.id ON DELETE CASCADE
+  session_token : VARCHAR(255) NOT NULL UNIQUE
+  qr_code_url : TEXT NULL
+  is_active : BOOLEAN NOT NULL DEFAULT TRUE
+  expires_at : TIMESTAMP NOT NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "menu_categories" as T_MCA << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  name : VARCHAR(255) NOT NULL
+  description : TEXT NULL
+  display_order : INT NOT NULL DEFAULT 0
+  is_active : BOOLEAN NOT NULL DEFAULT TRUE
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "menus" as T_MNU << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  *category_id : VARCHAR(36) NOT NULL FK → menu_categories.id
+  name : VARCHAR(255) NOT NULL
+  description : TEXT NULL
+  price : DECIMAL(10,2) NOT NULL
+  image_url : TEXT NULL
+  is_available : BOOLEAN NOT NULL DEFAULT TRUE
+  stock_count : INT NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "orders" as T_ORD << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  order_number : VARCHAR(50) NOT NULL UNIQUE
+  #table_id : VARCHAR(36) NULL FK → tables.id
+  #qr_session_id : VARCHAR(36) NULL FK → qr_sessions.id
+  #user_id : VARCHAR(36) NULL FK → users.id
+  order_source : ENUM('qr_self_order','pos_manual') NOT NULL
+  order_type : ENUM('dine_in','take_away') NOT NULL
+  status : ENUM('pending','confirmed','preparing',\n             'ready','completed','cancelled') NOT NULL DEFAULT 'pending'
+  subtotal : DECIMAL(10,2) NOT NULL
+  tax_amount : DECIMAL(10,2) NOT NULL DEFAULT 0
+  total_amount : DECIMAL(10,2) NOT NULL
+  notes : TEXT NULL
+  customer_name : VARCHAR(255) NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "order_items" as T_ORI << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  *order_id : VARCHAR(36) NOT NULL FK → orders.id ON DELETE CASCADE
+  *menu_id : VARCHAR(36) NOT NULL FK → menus.id
+  menu_name : VARCHAR(255) NOT NULL
+  menu_price : DECIMAL(10,2) NOT NULL
+  quantity : INT NOT NULL
+  subtotal : DECIMAL(10,2) NOT NULL
+  notes : TEXT NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "payments" as T_PAY << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  *order_id : VARCHAR(36) NOT NULL FK → orders.id UNIQUE ON DELETE CASCADE
+  payment_method : ENUM('cash','qris','transfer','midtrans') NOT NULL
+  payment_channel : VARCHAR(100) NULL
+  status : ENUM('pending','paid','failed','expired','refunded') NOT NULL DEFAULT 'pending'
+  amount : DECIMAL(10,2) NOT NULL
+  midtrans_order_id : VARCHAR(255) NULL
+  midtrans_transaction_id : VARCHAR(255) NULL
+  snap_token : TEXT NULL
+  payment_url : TEXT NULL
+  paid_at : TIMESTAMP NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "settings" as T_SET << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  key : VARCHAR(100) NOT NULL UNIQUE
+  value : TEXT NOT NULL
+  label : VARCHAR(255) NOT NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+' ===================== RELASI (dengan kardinalitas) =====================
+T_TBL "1" --o{ T_QRS : "table_id"
+T_TBL "1" --o{ T_ORD : "table_id (nullable)"
+T_QRS "1" --o{ T_ORD : "qr_session_id (nullable)"
+T_USR "1" --o{ T_ORD : "user_id (nullable)"
+T_MCA "1" --o{ T_MNU : "category_id"
+T_ORD "1" --{ T_ORI : "order_id (CASCADE DELETE)"
+T_MNU "1" --o{ T_ORI : "menu_id"
+T_ORD "1" --o| T_PAY : "order_id (UNIQUE, CASCADE DELETE)"
+
+@enduml

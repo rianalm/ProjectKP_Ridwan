@@ -1,0 +1,78 @@
+@startuml 13_Activity_UCA05_Kelola_Menu_Item
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A05: Kelola Menu Item\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka "Manajemen Menu" → tab "Menu";
+
+|Sistem|
+:GET /api/menus → tampilkan daftar menu\nbeserta kategori & status;
+
+|Admin|
+if (Aksi?) then (Tambah Menu)
+  :Klik "Tambah Menu";
+  :Isi form:\n- Nama, Kategori, Harga\n- Deskripsi, Stok (opsional)\n- Status tersedia;
+  :Upload foto menu (opsional);
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input (Zod);
+  if (Valid?) then (Tidak)
+    :Return 400;
+    |Admin|
+    :Perbaiki input;
+    stop
+  else (Ya)
+  endif
+  if (Ada file foto?) then (Ya)
+    :Proses upload via Multer;
+    :Simpan ke /uploads/menus/;
+    :Set imageUrl;
+  else (Tidak)
+  endif
+  :INSERT INTO menus;
+  :Return 201;
+  |Admin|
+  :Notifikasi "Menu ditambahkan";
+
+else if (Aksi?) then (Edit Menu)
+  :Klik "Edit" pada item menu;
+  :Ubah harga / deskripsi /\nstatus / gambar;
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input;
+  if (Ada foto baru?) then (Ya)
+    :Upload & set imageUrl baru;
+  else (Tidak)
+  endif
+  :UPDATE menus SET ... WHERE id=?;
+  :Return 200;
+  |Admin|
+  :Notifikasi "Menu diperbarui";
+
+else if (Aksi?) then (Toggle Ketersediaan)
+  :Klik toggle "Tersedia/Tidak";
+  |Sistem|
+  :UPDATE menus SET is_available=?;
+  :Return 200;
+  |Admin|
+  :Status menu berubah di tampilan;
+
+else (Hapus Menu)
+  :Klik "Hapus" → Konfirmasi;
+  |Sistem|
+  :DELETE FROM menus WHERE id=?;
+  :Return 200;
+  |Admin|
+  :Notifikasi "Menu dihapus";
+endif
+stop
+@enduml

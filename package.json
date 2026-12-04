@@ -1,0 +1,20 @@
+{
+  "name": "projectkp",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/backend",
+    "apps/customer-web",
+    "apps/pos-web",
+    "packages/shared"
+  ],
+  "scripts": {
+    "backend": "npm run dev --workspace=apps/backend",
+    "customer": "npm run dev --workspace=apps/customer-web",
+    "pos": "npm run dev --workspace=apps/pos-web"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true,
+    "@vitejs/plugin-react@4.7.0": true
+  }
+}

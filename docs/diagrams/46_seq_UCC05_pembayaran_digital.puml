@@ -1,0 +1,82 @@
+@startuml 46_Sequence_UCC05_Pembayaran_Digital
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #996600
+skinparam ParticipantBackgroundColor #FFF2CC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFE6CC
+
+title Sequence Diagram — UC-C05: Pembayaran Digital (Midtrans Snap)\n(Customer)
+
+actor "Customer" as CST
+participant "Customer Web\n(PaymentPage)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Midtrans\nSnap API" as MDT
+participant "Socket.io\nServer" as SOC
+participant "POS Web\n(Kasir)" as POS
+database "PostgreSQL" as DB
+
+== Inisiasi Pembayaran ==
+CST -> WEB : Pilih metode bayar\n(QRIS / Transfer)\nKlik "Bayar Sekarang"
+WEB -> BE : POST /api/payments/initiate\n{orderId, paymentMethod}
+activate BE
+BE -> DB : SELECT orders WHERE id=?\nINCLUDE orderItems, user
+DB --> BE : order detail
+alt Order tidak ada / sudah paid
+  BE --> WEB : 404 / 400 error
+  WEB --> CST : Tampil error
+else Order valid
+  BE -> BE : midtransOrderId =\norderNumber + "-" + Date.now()
+  BE -> BE : Susun item_details\n+ tambah PPN line item jika ada
+  BE -> MDT : snap.createTransaction({\n  transaction_details,\n  item_details,\n  customer_details,\n  callbacks:{finish:...}\n})
+  activate MDT
+  alt API sukses
+    MDT --> BE : {token: snapToken,\nredirect_url: paymentUrl}
+  else Error (dev mode)
+    MDT --> BE : Error
+    deactivate MDT
+    BE -> BE : Generate mock token\n(dev only)
+  end
+  BE -> DB : UPSERT payments {\n  orderId, paymentMethod,\n  status:'pending',\n  midtransOrderId,\n  snapToken, paymentUrl\n}
+  DB --> BE : payment record
+  BE --> WEB : 200 OK {snapToken, paymentUrl}
+  deactivate BE
+
+  WEB -> MDT : Buka Midtrans Snap popup\n(pakai snapToken)
+  activate MDT
+  MDT --> CST : Tampil halaman pembayaran Midtrans
+  CST -> MDT : Scan QRIS / transfer VA
+  MDT -> MDT : Proses transaksi
+end
+
+== Webhook Konfirmasi Midtrans ==
+MDT -> BE : POST /api/payments/webhook {\n  order_id, status_code,\n  gross_amount, signature_key,\n  transaction_status, payment_type\n}
+deactivate MDT
+activate BE
+BE -> BE : SHA512(\n  order_id+status_code+\n  gross_amount+serverKey\n)
+alt Signature mismatch (production)
+  BE --> MDT : 400 "Invalid signature"
+else Signature valid / dev mode
+  BE -> DB : SELECT payments\nWHERE midtrans_order_id=?
+  DB --> BE : payment + order
+  BE -> BE : Map status:\n  settlement → 'paid'\n  cancel/deny → 'failed'\n  expire → 'expired'
+  BE -> DB : UPDATE payments\nSET status=?, paidAt=now()\n(jika paid)
+  DB --> BE : OK
+  alt status = 'paid'
+    BE -> DB : UPDATE orders\nSET status='confirmed'
+    DB --> BE : OK
+    BE -> SOC : SocketEmitter.paymentConfirmed\n(orderId, tableId)
+    SOC -> POS : emit 'payment:confirmed'\nke room:kasir
+    BE -> SOC : SocketEmitter.orderStatusUpdate\n('confirmed', tableId)
+    SOC -> WEB : emit 'order:status_update'\nke room:table:{tableId}
+    WEB --> CST : Notifikasi realtime\n"Pembayaran berhasil!"
+    WEB --> CST : Redirect ke halaman\nstatus pesanan
+  end
+  BE --> MDT : 200 OK
+  deactivate BE
+end
+@enduml

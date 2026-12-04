@@ -1,0 +1,50 @@
+@startuml 23_Activity_UCAK02_Lihat_Meja
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #007700
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-AK02: Lihat Daftar & Detail Meja\n(Admin / Kasir)
+
+|Admin / Kasir|
+start
+:Login ke POS Web;
+:Buka menu "Manajemen Meja";
+
+|Sistem|
+:GET /api/tables → query semua meja\nORDER BY table_number;
+:Tampilkan daftar meja:\n- Nomor Meja\n- Kapasitas\n- Status (available/occupied/reserved);
+
+|Admin / Kasir|
+:Melihat daftar meja &\nstatus masing-masing;
+
+if (Lihat detail meja?) then (Ya)
+  :Klik pada meja tertentu;
+
+  |Sistem|
+  :GET /api/tables/:id → data meja;
+  :GET /api/tables/:id/active-session\n→ QR session aktif (jika ada);
+  :Tampilkan detail:\n- Info meja (nomor, kapasitas, status)\n- QR session aktif (token, expiresAt)\n- Preview QR Code (base64);
+
+  |Admin / Kasir|
+  :Melihat detail meja &\nQR session yang aktif;
+
+  if (Tutup QR session?) then (Ya)
+    :Klik "Tutup Sesi";
+    |Sistem|
+    :POST /api/qr-sessions/:token/close;
+    :UPDATE qr_sessions SET is_active=false;
+    :UPDATE tables SET status='available';
+    :Return 200;
+    |Admin / Kasir|
+    :Notifikasi "Sesi ditutup";
+    :Status meja kembali "available";
+  else (Tidak)
+  endif
+else (Tidak)
+endif
+stop
+@enduml

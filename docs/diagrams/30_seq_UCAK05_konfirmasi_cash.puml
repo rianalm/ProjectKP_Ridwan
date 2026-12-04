@@ -1,0 +1,56 @@
+@startuml 30_Sequence_UCAK05_Konfirmasi_Cash
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #007700
+skinparam ParticipantBackgroundColor #D5E8D4
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-AK05: Konfirmasi Pembayaran Cash\n(Admin / Kasir)
+
+actor "Admin/Kasir" as STF
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+participant "Customer\nWeb" as CWB
+database "PostgreSQL" as DB
+
+STF -> WEB : Pilih pesanan Cash\nKlik "Konfirmasi Pembayaran Cash"
+WEB --> STF : Tampil form konfirmasi\n(total tagihan + input nominal)
+STF -> WEB : Input amountPaid → Klik "Konfirmasi"
+WEB -> BE : POST /api/payments/cash-confirm\n{orderId, amountPaid}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : OK
+BE -> DB : SELECT FROM payments\nWHERE order_id=?
+DB --> BE : payment record
+alt Tidak ditemukan
+  BE --> WEB : 404 Not Found
+  WEB --> STF : Tampil error
+else Ditemukan
+  alt Status sudah 'paid'
+    BE --> WEB : 400 "Already paid"
+    WEB --> STF : "Pesanan sudah dibayar"
+  else Status 'pending'
+    BE -> DB : SELECT FROM orders WHERE id=?
+    DB --> BE : order {totalAmount, tableId}
+    BE -> BE : change = amountPaid - totalAmount
+    BE -> DB : Prisma.$transaction:\n  UPDATE payments SET\n    status='paid', paidAt=now()\n  UPDATE orders SET\n    status='confirmed'
+    DB --> BE : [updatedPayment, updatedOrder]
+    BE -> SOC : SocketEmitter.paymentConfirmed\n(orderId, tableId)
+    SOC -> WEB  : emit 'payment:confirmed'\nke room:kasir
+    SOC -> CWB  : emit 'payment:confirmed'\nke room:table:{tableId}
+    BE -> SOC : SocketEmitter.orderStatusUpdate\n('confirmed', tableId)
+    SOC -> CWB : emit 'order:status_update'\nke room:table:{tableId}
+    CWB --> CWB : Update status pesanan
+    BE --> WEB : 200 OK {payment, change}
+    deactivate BE
+    WEB --> STF : Tampil kembalian\n"Kembalian: Rp X.XXX"
+  end
+end
+@enduml

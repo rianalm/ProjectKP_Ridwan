@@ -1,0 +1,40 @@
+@startuml 17_Activity_UCA07_Laporan_Penjualan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A07: Lihat Laporan Penjualan\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Laporan";
+
+|Sistem|
+:Tampilkan halaman laporan\nfilter default: 30 hari terakhir;
+
+|Admin|
+:Set rentang tanggal (startDate - endDate);
+:Klik "Tampilkan";
+
+|Sistem|
+:GET /api/reports/sales\n?startDate=...&endDate=...;
+:Query orders WHERE status='completed'\nAND createdAt BETWEEN start AND end;
+:Hitung:\n- Total Pendapatan\n- Total Pesanan\n- Rata-rata Nilai Pesanan;
+:Buat daily breakdown (groupBy tanggal);
+:Return data laporan;
+
+|Admin|
+:Melihat grafik pendapatan harian\n(Recharts LineChart/BarChart);
+:Melihat ringkasan:\n- Total Revenue\n- Total Orders\n- Average Order Value;
+
+if (Ekspor data?) then (Ya)
+  :Download data laporan;
+else (Tidak)
+endif
+stop
+@enduml

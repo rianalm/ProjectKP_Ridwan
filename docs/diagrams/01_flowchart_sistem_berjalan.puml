@@ -1,0 +1,65 @@
+@startuml 01_Flowchart_Sistem_Berjalan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #333333
+skinparam ActivityBackgroundColor #FEFECE
+skinparam ActivityDiamondBackgroundColor #FEFECE
+
+title Flowchart Sistem Berjalan\n(Proses Pemesanan Manual — Kopilivium)
+
+|Pelanggan|
+start
+:Pelanggan datang & duduk di meja;
+:Memanggil pelayan;
+
+|Pelayan|
+:Mendatangi meja;
+:Menyerahkan buku menu fisik;
+
+|Pelanggan|
+:Membaca dan memilih menu;
+:Menyampaikan pesanan secara lisan;
+
+|Pelayan|
+:Mencatat pesanan di kertas tulis;
+:Konfirmasi ulang pesanan;
+
+if (Pesanan benar?) then (Tidak)
+  :Koreksi catatan;
+endif
+
+:Membawa catatan ke dapur/kasir;
+
+|Dapur|
+:Menerima catatan pesanan;
+:Memproses dan menyiapkan pesanan;
+
+|Pelayan|
+:Mengantar makanan/minuman ke meja;
+
+|Pelanggan|
+:Menikmati pesanan;
+:Meminta nota/tagihan;
+
+|Kasir|
+:Menghitung total tagihan manual;
+:Menulis nota tagihan;
+
+|Pelayan|
+:Menyerahkan nota ke pelanggan;
+
+|Pelanggan|
+:Membayar (tunai);
+
+|Kasir|
+:Menerima pembayaran;
+:Menghitung kembalian;
+:Mencatat transaksi di buku kas manual;
+
+|Pelayan|
+:Menyerahkan kembalian & struk;
+
+stop
+@enduml

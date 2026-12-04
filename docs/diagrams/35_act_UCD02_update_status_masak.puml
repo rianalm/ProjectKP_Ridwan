@@ -1,0 +1,60 @@
+@startuml 35_Activity_UCD02_Update_Status_Masak
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #0055AA
+skinparam ActivityBackgroundColor #DAE8FC
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-D02: Update Status Masak\n(Dapur)
+
+note right
+  Transisi yang diizinkan oleh Dapur:
+  confirmed  → preparing
+  preparing  → ready
+end note
+
+|Dapur|
+start
+:Buka KitchenPage di POS Web;
+:Melihat pesanan dengan\nstatus "confirmed" di antrian;
+:Mulai memproses pesanan;
+:Klik tombol "Mulai Masak"\npada pesanan terpilih;
+
+|Sistem|
+:Terima PATCH /api/orders/:id/status\n{status: "preparing"};
+:Validasi autentikasi & role 'dapur';
+:Ambil order dari database;
+:Cek transisi: confirmed → preparing\n(sesuai ORDER_STATUS_FLOW);
+if (Transisi valid?) then (Tidak)
+  :Return 400 "Cannot transition";
+  |Dapur|
+  :Tampil pesan error;
+  stop
+else (Ya)
+endif
+:UPDATE orders SET status='preparing';
+:Broadcast Socket.io:\n- order:status_update ke room:kasir\n- order:status_update ke room:kitchen\n- order:status_update ke room:table:{tableId};
+:Return 200 order terbaru;
+
+|Dapur|
+:Status pesanan berubah → "Sedang Dimasak";
+:Menyiapkan & memasak pesanan;
+:Selesai memasak;
+:Klik tombol "Pesanan Siap";
+
+|Sistem|
+:Terima PATCH /api/orders/:id/status\n{status: "ready"};
+:Validasi transisi: preparing → ready;
+:UPDATE orders SET status='ready';
+:Broadcast Socket.io:\n- order:status_update ke semua room\n- kitchen:order_ready ke room:kasir\n  (notifikasi khusus kasir untuk antar);
+:Return 200;
+
+|Dapur|
+:Status pesanan → "Siap";
+
+|Kasir / Admin|
+:Menerima notifikasi popup\n"Pesanan #XXX siap diantar!";
+stop
+@enduml

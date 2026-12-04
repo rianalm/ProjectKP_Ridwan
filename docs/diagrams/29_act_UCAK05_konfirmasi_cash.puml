@@ -1,0 +1,55 @@
+@startuml 29_Activity_UCAK05_Konfirmasi_Cash
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #007700
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-AK05: Konfirmasi Pembayaran Cash\n(Admin / Kasir)
+
+|Admin / Kasir|
+start
+:Buka "Antrian Pesanan";
+:Pilih pesanan dengan\nmetode bayar Cash;
+:Menerima uang tunai dari pelanggan;
+:Klik "Konfirmasi Pembayaran Cash";
+
+|Sistem|
+:Tampilkan form konfirmasi:\n- Total tagihan\n- Input nominal diterima;
+
+|Admin / Kasir|
+:Input nominal uang diterima;
+:Klik "Konfirmasi";
+
+|Sistem|
+:Terima POST /api/payments/cash-confirm\n{orderId, amountPaid};
+:Cari payment record (orderId);
+if (Payment ada?) then (Tidak)
+  :Return 404;
+  |Admin / Kasir|
+  :Tampil error;
+  stop
+else (Ya)
+endif
+if (Status sudah "paid"?) then (Ya)
+  :Return 400 "Already paid";
+  |Admin / Kasir|
+  :Tampil "Pesanan sudah dibayar";
+  stop
+else (Tidak)
+endif
+:Hitung kembalian:\nchange = amountPaid - totalAmount;
+:Prisma.$transaction:\n- UPDATE payments SET status='paid', paidAt=now()\n- UPDATE orders SET status='confirmed';
+:Broadcast Socket.io:\n- payment:confirmed → room:kasir\n- payment:confirmed → room:table:{tableId}\n- order:status_update "confirmed";
+:Return {payment, change};
+
+|Admin / Kasir|
+:Tampil kembalian: "Rp X.XXX";
+:Serahkan kembalian ke pelanggan;
+
+|Customer Web|
+:Menerima notifikasi realtime\n"Pembayaran dikonfirmasi";
+stop
+@enduml

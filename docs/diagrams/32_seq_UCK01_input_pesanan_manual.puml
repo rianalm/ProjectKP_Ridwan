@@ -1,0 +1,65 @@
+@startuml 32_Sequence_UCK01_Input_Pesanan_Manual
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #005500
+skinparam ParticipantBackgroundColor #CCFFCC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-K01: Input Pesanan Manual (POS)\n(Kasir)
+
+actor "Kasir" as KSR
+participant "POS Web\n(KasirPage)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+participant "POS Web\n(Kitchen)" as KIT
+database "PostgreSQL" as DB
+
+KSR -> WEB : Buka "Pesanan Baru"
+WEB -> BE : GET /api/menus?onlyAvailable=true
+activate BE
+BE -> DB : SELECT menus WHERE is_available=true\nWITH category ORDER BY display_order
+DB --> BE : [menus]
+BE --> WEB : 200 OK [menus]
+deactivate BE
+WEB --> KSR : Tampil form pesanan + daftar menu
+
+KSR -> WEB : Pilih meja / isi nama\nPilih menu + qty\nKlik "Buat Pesanan"
+
+WEB -> BE : POST /api/orders\n{orderSource:'pos_manual',\norderType:'dine_in'/'take_away',\ntableId/customerName,\nitems:[{menuId,quantity,notes}]}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : {userId, role:'kasir'}
+
+BE -> BE : Zod validation
+
+BE -> DB : SELECT menus WHERE id IN [menuIds]
+DB --> BE : [menu records + harga]
+
+alt Menu tidak ditemukan / tidak tersedia
+  BE --> WEB : 400 Bad Request
+  WEB --> KSR : Tampil error
+else Semua valid
+  BE -> DB : SELECT FROM settings\nWHERE key IN ('tax_enabled','tax_rate')
+  DB --> BE : {tax_enabled, tax_rate}
+
+  BE -> BE : Hitung per item:\n  itemSubtotal = price * qty\nHitung total:\n  subtotal = sum(itemSubtotal)\n  taxAmount = subtotal * taxRate\n  totalAmount = subtotal + tax
+
+  BE -> DB : Prisma.$transaction:\n  INSERT INTO orders {...}\n  INSERT INTO order_items [{...}]\n  UPDATE menus stockCount (jika ada)
+  DB --> BE : order + orderItems
+
+  BE -> SOC : SocketEmitter.newOrder(order)
+  SOC -> WEB : emit 'order:new'\nke room:kasir
+  SOC -> KIT : emit 'order:new'\nke room:kitchen
+  KIT --> KIT : Tampil pesanan baru\ndi tampilan dapur
+
+  BE --> WEB : 201 Created\n{order:{id,orderNumber,totalAmount,...}}
+  deactivate BE
+  WEB --> KSR : Konfirmasi "Pesanan #XXX berhasil"\nArahkan ke halaman pembayaran
+end
+@enduml

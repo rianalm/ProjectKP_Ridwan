@@ -1,0 +1,55 @@
+@startuml 44_Sequence_UCC04_Checkout_Buat_Pesanan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #996600
+skinparam ParticipantBackgroundColor #FFF2CC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFE6CC
+
+title Sequence Diagram — UC-C04: Checkout & Buat Pesanan\n(Customer)
+
+actor "Customer" as CST
+participant "Customer Web\n(CheckoutPage)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Socket.io\nServer" as SOC
+participant "POS Web\n(Kasir/Dapur)" as POS
+database "PostgreSQL" as DB
+
+CST -> WEB : Review pesanan, isi nama\npilih metode bayar\nKlik "Pesan Sekarang"
+
+WEB -> BE : POST /api/orders\n{orderSource:'qr_self_order',\norderType:'dine_in',\nsessionToken: ...,\ncustomerName: ...,\nitems:[{menuId,qty,notes}]}
+activate BE
+
+BE -> BE : Zod validation
+
+BE -> DB : SELECT FROM qr_sessions\nWHERE session_token=?\n(validasi & ambil tableId)
+DB --> BE : session {tableId, isActive, expiresAt}
+alt Session tidak valid / expired
+  BE --> WEB : 400 "Invalid/expired QR session"
+  WEB --> CST : Tampil error
+else Valid
+  BE -> DB : SELECT FROM menus\nWHERE id IN [menuIds]
+  DB --> BE : [menu records + harga]
+  alt Menu tidak tersedia
+    BE --> WEB : 400 "Items not available"
+    WEB --> CST : Tampil error
+  else Semua tersedia
+    BE -> DB : SELECT FROM settings\nWHERE key IN ('tax_enabled','tax_rate')
+    DB --> BE : {tax_enabled, tax_rate}
+    BE -> BE : Hitung per item:\n  itemSubtotal = price * qty\nHitung total:\n  subtotal, taxAmount, totalAmount
+    BE -> DB : Prisma.$transaction:\n  INSERT INTO orders {\n    orderNumber, tableId,\n    qrSessionId, orderSource,\n    subtotal, taxAmount, totalAmount,\n    customerName, status:'pending'\n  }\n  INSERT INTO order_items [\n    {menuId, menuName(snapshot),\n    menuPrice(snapshot), qty, subtotal}\n  ]\n  UPDATE menus stockCount (jika ada)
+    DB --> BE : order + orderItems
+    BE -> SOC : SocketEmitter.newOrder(order)
+    SOC -> POS : emit 'order:new'\nke room:kasir & room:kitchen
+    POS --> POS : Notifikasi pesanan baru\nmuncul di antrian
+    BE --> WEB : 201 Created {\n  order:{id, orderNumber,\n  totalAmount, items, ...}\n}
+    deactivate BE
+    WEB -> WEB : Simpan orderId di state
+    WEB --> CST : Konfirmasi "Pesanan #XXX berhasil"\nArahkan ke halaman pembayaran\n(UC-C05)
+  end
+end
+@enduml

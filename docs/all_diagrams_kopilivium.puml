@@ -1,0 +1,3544 @@
+﻿@startuml All_Diagrams_Kopilivium
+' ================================================================
+' SEMUA DIAGRAM — SISTEM POS & QR SELF-ORDER KOPILIVIUM
+' 49 Diagram | Activity & Sequence 1:1 per Use Case
+' ================================================================
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 10
+skinparam ActorBorderColor #333333
+skinparam UsecaseBorderColor #336699
+skinparam UsecaseBackgroundColor #DAE8FC
+skinparam ArrowColor #333333
+skinparam PackageBorderColor #666666
+skinparam PackageBackgroundColor #F8F8F8
+
+title Use Case Diagram\nSistem Informasi POS & QR Self-Order — Kopilivium
+
+actor "Admin"    as ADM #LightCoral
+actor "Kasir"    as KSR #LightGreen
+actor "Dapur"    as DPR #LightBlue
+actor "Customer" as CST #LightYellow
+
+rectangle "Sistem POS & QR Self-Order Kopilivium" {
+
+  ' ── LOGIN / LOGOUT ────────────────────────────
+  package "Autentikasi" {
+    usecase "UC-00\nLogin"  as UC00
+    usecase "UC-00b\nLogout" as UC00b
+  }
+
+  ' ── ADMIN ONLY ────────────────────────────────
+  package "Manajemen (Admin)" {
+    usecase "UC-A01\nKelola User"              as UCA01
+    usecase "UC-A02\nTambah Meja"              as UCA02
+    usecase "UC-A03\nEdit & Hapus Meja"        as UCA03
+    usecase "UC-A04\nKelola Kategori Menu"     as UCA04
+    usecase "UC-A05\nKelola Menu Item"         as UCA05
+    usecase "UC-A06\nKelola Pengaturan Sistem" as UCA06
+    usecase "UC-A07\nLihat Laporan Penjualan"  as UCA07
+    usecase "UC-A08\nLihat Menu Terlaris\n& Per Channel" as UCA08
+  }
+
+  ' ── ADMIN + KASIR ─────────────────────────────
+  package "Operasional Meja & Pesanan (Admin + Kasir)" {
+    usecase "UC-AK01\nGenerate QR Code Meja"       as UCAK01
+    usecase "UC-AK02\nLihat Daftar & Detail Meja"  as UCAK02
+    usecase "UC-AK03\nLihat & Kelola\nAntrian Pesanan" as UCAK03
+    usecase "UC-AK04\nUpdate Status Pesanan"        as UCAK04
+    usecase "UC-AK05\nKonfirmasi\nPembayaran Cash"  as UCAK05
+  }
+
+  ' ── KASIR ONLY ────────────────────────────────
+  package "Kasir" {
+    usecase "UC-K01\nInput Pesanan\nManual (POS)"   as UCK01
+  }
+
+  ' ── DAPUR ─────────────────────────────────────
+  package "Dapur" {
+    usecase "UC-D01\nLihat Antrian\nPesanan Dapur"  as UCD01
+    usecase "UC-D02\nUpdate Status\nMasak"          as UCD02
+  }
+
+  ' ── CUSTOMER ──────────────────────────────────
+  package "Self-Order Customer" {
+    usecase "UC-C01\nScan QR &\nValidasi Sesi"       as UCC01
+    usecase "UC-C02\nLihat & Cari Menu"              as UCC02
+    usecase "UC-C03\nKelola Keranjang"               as UCC03
+    usecase "UC-C04\nCheckout &\nBuat Pesanan"       as UCC04
+    usecase "UC-C05\nPembayaran Digital\n(Midtrans)" as UCC05
+  }
+
+  ' ── INCLUDE / EXTEND ──────────────────────────
+  UC00  ..> UCA01  : <<extend>>
+  UCAK01 ..> UCAK02 : <<include>>
+  UCC04  ..> UCC03  : <<include>>
+  UCC05  ..> UCC04  : <<include>>
+}
+
+' ── ACTOR ASSOCIATIONS ────────────────────────────
+ADM --> UC00
+ADM --> UC00b
+ADM --> UCA01
+ADM --> UCA02
+ADM --> UCA03
+ADM --> UCA04
+ADM --> UCA05
+ADM --> UCA06
+ADM --> UCA07
+ADM --> UCA08
+ADM --> UCAK01
+ADM --> UCAK02
+ADM --> UCAK03
+ADM --> UCAK04
+ADM --> UCAK05
+
+KSR --> UC00
+KSR --> UC00b
+KSR --> UCAK01
+KSR --> UCAK02
+KSR --> UCAK03
+KSR --> UCAK04
+KSR --> UCAK05
+KSR --> UCK01
+
+DPR --> UC00
+DPR --> UC00b
+DPR --> UCD01
+DPR --> UCD02
+
+CST --> UCC01
+CST --> UCC02
+CST --> UCC03
+CST --> UCC04
+CST --> UCC05
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #333333
+skinparam ActivityBackgroundColor #FEFECE
+skinparam ActivityDiamondBackgroundColor #FEFECE
+
+title Flowchart Sistem Berjalan\n(Proses Pemesanan Manual — Kopilivium)
+
+|Pelanggan|
+start
+:Pelanggan datang & duduk di meja;
+:Memanggil pelayan;
+
+|Pelayan|
+:Mendatangi meja;
+:Menyerahkan buku menu fisik;
+
+|Pelanggan|
+:Membaca dan memilih menu;
+:Menyampaikan pesanan secara lisan;
+
+|Pelayan|
+:Mencatat pesanan di kertas tulis;
+:Konfirmasi ulang pesanan;
+
+if (Pesanan benar?) then (Tidak)
+  :Koreksi catatan;
+endif
+
+:Membawa catatan ke dapur/kasir;
+
+|Dapur|
+:Menerima catatan pesanan;
+:Memproses dan menyiapkan pesanan;
+
+|Pelayan|
+:Mengantar makanan/minuman ke meja;
+
+|Pelanggan|
+:Menikmati pesanan;
+:Meminta nota/tagihan;
+
+|Kasir|
+:Menghitung total tagihan manual;
+:Menulis nota tagihan;
+
+|Pelayan|
+:Menyerahkan nota ke pelanggan;
+
+|Pelanggan|
+:Membayar (tunai);
+
+|Kasir|
+:Menerima pembayaran;
+:Menghitung kembalian;
+:Mencatat transaksi di buku kas manual;
+
+|Pelayan|
+:Menyerahkan kembalian & struk;
+
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #333333
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Flowchart Sistem Usulan\n(POS Web + QR Self-Order — Kopilivium)
+
+|Pelanggan|
+start
+:Pelanggan datang & duduk di meja;
+
+fork
+  ' ── JALUR QR SELF-ORDER ──
+  :Scan QR Code di meja\ndengan smartphone;
+  :Browser buka Customer Web App;
+
+  |Sistem|
+  :Validasi QR session token\n(GET /api/qr-sessions/validate/:token);
+  if (Token valid?) then (Tidak)
+    :Tampilkan pesan error;
+    stop
+  else (Ya)
+  endif
+  :Tampilkan halaman menu digital;
+
+  |Pelanggan|
+  :Pilih menu, atur qty, tambah ke keranjang;
+  :Review keranjang → Checkout;
+  :Isi nama → pilih metode bayar;
+
+  if (Metode bayar?) then (Cash)
+    |Sistem|
+    :Buat order status "pending";
+    :Broadcast ke kasir & dapur\n(Socket.io);
+    |Kasir|
+    :Terima notifikasi order baru;
+    :Konfirmasi pembayaran cash;
+  else (Digital / Midtrans)
+    |Sistem|
+    :Buat Midtrans Snap token;
+    |Pelanggan|
+    :Lakukan pembayaran\n(QRIS / Transfer VA);
+    |Sistem|
+    :Terima webhook Midtrans;
+    :Validasi signature SHA512;
+    :Update status payment = "paid";
+  endif
+
+fork again
+  ' ── JALUR POS MANUAL ──
+  |Kasir|
+  :Login ke POS Web;
+  :Buka "Pesanan Baru";
+  :Pilih meja / take-away;
+  :Pilih menu + qty;
+  :Klik "Buat Pesanan";
+
+  |Sistem|
+  :Buat order & hitung pajak;
+  :Broadcast ke dapur (Socket.io);
+
+  |Kasir|
+  :Proses pembayaran\n(Cash / Midtrans);
+
+end fork
+
+|Sistem|
+:Update order status\n"pending" → "confirmed";
+:Notifikasi realtime ke dapur;
+
+|Dapur|
+:Terima notifikasi order;
+:Proses masak → update "preparing";
+:Selesai masak → update "ready";
+
+|Kasir|
+:Terima notifikasi "pesanan siap";
+:Antar pesanan ke meja;
+:Update status "completed";
+
+|Sistem|
+:Data transaksi tersimpan di DB;
+:Tersedia di laporan penjualan;
+
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #336699
+skinparam ActivityBackgroundColor #DAE8FC
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-00: Login & Logout\n(Admin / Kasir / Dapur)
+
+|Pengguna|
+start
+:Buka POS Web Application;
+:Akses halaman Login;
+:Input Email dan Password;
+:Klik tombol "Login";
+
+|Sistem (Backend)|
+:Terima POST /api/auth/login;
+:Validasi format input (Zod);
+if (Format valid?) then (Tidak)
+  :Return 400 error validasi;
+  |Pengguna|
+  :Tampil pesan error;
+  stop
+else (Ya)
+endif
+:Cari user by email di DB;
+if (User ditemukan?) then (Tidak)
+  :Return 401 Unauthorized;
+  |Pengguna|
+  :Tampil "Email/password salah";
+  stop
+else (Ya)
+endif
+:Cek isActive user;
+if (Aktif?) then (Tidak)
+  :Return 401 "Akun dinonaktifkan";
+  |Pengguna|
+  :Tampil pesan akun nonaktif;
+  stop
+else (Ya)
+endif
+:bcrypt.compare(password, hash);
+if (Password cocok?) then (Tidak)
+  :Return 401 Unauthorized;
+  |Pengguna|
+  :Tampil "Email/password salah";
+  stop
+else (Ya)
+endif
+:jwt.sign({userId, email, role});
+:Return 200 {token, user};
+
+|Pengguna|
+:Simpan token di localStorage;
+:Redirect ke Dashboard sesuai role;
+:Gunakan sistem sesuai hak akses;
+
+:Klik tombol "Logout";
+
+|Sistem (Backend)|
+:Terima POST /api/auth/logout;
+
+|Pengguna|
+:Hapus token dari localStorage;
+:Redirect ke halaman Login;
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #336699
+skinparam ParticipantBackgroundColor #DAE8FC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-00: Login & Logout\n(Admin / Kasir / Dapur)
+
+actor "Pengguna\n(Admin/Kasir/Dapur)" as USR
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+database "PostgreSQL" as DB
+
+== Login ==
+USR -> WEB : Buka halaman Login
+WEB --> USR : Tampilkan form (email, password)
+USR -> WEB : Input kredensial → Klik "Login"
+WEB -> BE : POST /api/auth/login\n{email, password}
+activate BE
+BE -> BE : Validasi input (Zod)
+alt Input tidak valid
+  BE --> WEB : 400 {errors}
+  WEB --> USR : Tampil error validasi
+else Input valid
+  BE -> DB : SELECT * FROM users WHERE email = ?
+  DB --> BE : User record / null
+  alt User tidak ada
+    BE --> WEB : 401 "Invalid credentials"
+    WEB --> USR : "Email atau password salah"
+  else User ada
+    BE -> BE : Cek isActive
+    alt isActive = false
+      BE --> WEB : 401 "Akun dinonaktifkan"
+      WEB --> USR : Tampil pesan nonaktif
+    else isActive = true
+      BE -> BE : bcrypt.compare(password, hash)
+      alt Password salah
+        BE --> WEB : 401 "Invalid credentials"
+        WEB --> USR : "Email atau password salah"
+      else Password benar
+        BE -> BE : jwt.sign({userId, email, role})
+        BE --> WEB : 200 {token, user:{id,name,email,role}}
+        deactivate BE
+        WEB -> WEB : Simpan token di localStorage\nSet Zustand auth state
+        WEB --> USR : Redirect Dashboard (sesuai role)
+      end
+    end
+  end
+end
+
+== Logout ==
+USR -> WEB : Klik tombol "Logout"
+WEB -> BE : POST /api/auth/logout\nAuthorization: Bearer {token}
+activate BE
+BE --> WEB : 200 OK
+deactivate BE
+WEB -> WEB : Hapus token dari localStorage\nClear Zustand auth state
+WEB --> USR : Redirect ke halaman Login
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A01: Kelola User\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Manajemen User";
+
+|Sistem|
+:GET /api/users → tampilkan\ndaftar user (nama, email, role, status);
+
+|Admin|
+if (Aksi?) then (Tambah User)
+  :Klik "Tambah User";
+  :Isi form: nama, email,\npassword, role;
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input (Zod);
+  if (Valid?) then (Tidak)
+    :Return 400 error;
+    |Admin|
+    :Perbaiki input;
+    stop
+  else (Ya)
+  endif
+  :bcrypt.hash(password, 12);
+  :INSERT INTO users;
+  :Return 201 user baru;
+  |Admin|
+  :Notifikasi "User ditambahkan";
+
+else if (Aksi?) then (Edit User)
+  :Klik "Edit" pada user;
+  :Ubah nama / role / isActive;
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input;
+  if (Ada ubah password?) then (Ya)
+    :bcrypt.hash(newPassword, 12);
+  else (Tidak)
+  endif
+  :UPDATE users SET ... WHERE id=?;
+  :Return 200 user terbaru;
+  |Admin|
+  :Notifikasi "User diperbarui";
+
+else (Nonaktifkan User)
+  :Klik "Nonaktifkan";
+  :Konfirmasi dialog;
+  |Sistem|
+  :UPDATE users SET is_active=false;
+  :Return 200;
+  |Admin|
+  :Notifikasi "User dinonaktifkan";
+endif
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A01: Kelola User\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Lihat Daftar User ==
+ADM -> WEB : Buka "Manajemen User"
+WEB -> BE : GET /api/users\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK {userId, role:'admin'}
+BE -> DB : SELECT id,name,email,role,is_active\nFROM users ORDER BY created_at DESC
+DB --> BE : [user records]
+BE --> WEB : 200 OK [{user}]
+deactivate BE
+WEB --> ADM : Tampilkan tabel user
+
+== Tambah User ==
+ADM -> WEB : Klik "Tambah" → isi form\n{name, email, password, role}
+WEB -> BE : POST /api/users\n{name, email, password, role}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+BE -> BE : bcrypt.hash(password, 12)
+BE -> DB : INSERT INTO users
+DB --> BE : user baru
+BE --> WEB : 201 Created {user}
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Edit User ==
+ADM -> WEB : Klik Edit → ubah data → Simpan
+WEB -> BE : PUT /api/users/:id {name, role, isActive}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+alt Ada perubahan password
+  BE -> BE : bcrypt.hash(newPwd, 12)
+end
+BE -> DB : UPDATE users SET ... WHERE id=?
+DB --> BE : user terbaru
+BE --> WEB : 200 OK {user}
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Nonaktifkan User ==
+ADM -> WEB : Klik "Nonaktifkan" → Konfirmasi
+WEB -> BE : DELETE /api/users/:id
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : UPDATE users SET is_active=false\nWHERE id=?
+DB --> BE : OK
+BE --> WEB : 200 OK
+deactivate BE
+WEB --> ADM : Notifikasi "User dinonaktifkan"
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A02: Tambah Meja\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Manajemen Meja";
+
+|Sistem|
+:Tampilkan daftar meja beserta status;
+
+|Admin|
+:Klik tombol "Tambah Meja";
+:Isi form:\n- Nomor Meja\n- Kapasitas;
+:Klik "Simpan";
+
+|Sistem|
+:Validasi input (Zod);
+if (Valid?) then (Tidak)
+  :Return 400 error validasi;
+  |Admin|
+  :Perbaiki input;
+  stop
+else (Ya)
+endif
+:Cek keunikan nomor meja;
+if (Nomor meja sudah ada?) then (Ya)
+  :Return 400\n"Table number already exists";
+  |Admin|
+  :Tampil pesan error;
+  stop
+else (Tidak)
+endif
+:INSERT INTO tables\n{tableNumber, capacity, status:'available'};
+:Return 201 meja baru;
+
+|Admin|
+:Notifikasi "Meja berhasil ditambahkan";
+:Meja baru muncul di daftar\ndengan status "available";
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A02: Tambah Meja\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+ADM -> WEB : Buka "Manajemen Meja"
+WEB -> BE : GET /api/tables
+activate BE
+BE -> AUTH : authenticate()
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM tables
+DB --> BE : [tables]
+BE --> WEB : 200 OK [tables]
+deactivate BE
+WEB --> ADM : Tampilkan daftar meja
+
+ADM -> WEB : Klik "Tambah Meja"\nIsi {tableNumber, capacity}
+WEB -> BE : POST /api/tables\n{tableNumber, capacity}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+BE -> DB : SELECT FROM tables\nWHERE table_number = ?
+DB --> BE : null / existing record
+alt Nomor sudah ada
+  BE --> WEB : 400 "Table number already exists"
+  WEB --> ADM : Tampil pesan error
+else Nomor unik
+  BE -> DB : INSERT INTO tables\n{table_number, capacity,\nstatus:'available'}
+  DB --> BE : table record baru
+  BE --> WEB : 201 Created {table}
+  deactivate BE
+  WEB --> ADM : Notifikasi "Meja berhasil ditambahkan"\nMeja baru tampil di list
+end
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A03: Edit & Hapus Meja\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Manajemen Meja";
+:Pilih meja dari daftar;
+
+if (Aksi?) then (Edit)
+  :Klik ikon "Edit" pada meja;
+  :Ubah nomor meja dan/atau kapasitas;
+  :Klik "Simpan";
+
+  |Sistem|
+  :Validasi input (Zod);
+  if (Valid?) then (Tidak)
+    :Return 400 error;
+    |Admin|
+    :Perbaiki input;
+    stop
+  else (Ya)
+  endif
+  :UPDATE tables SET ...\nWHERE id=?;
+  :Return 200 meja terbaru;
+
+  |Admin|
+  :Notifikasi "Meja berhasil diperbarui";
+
+else (Hapus)
+  :Klik "Hapus" pada meja;
+  :Konfirmasi dialog;
+
+  |Sistem|
+  :DELETE FROM tables WHERE id=?;
+  :Return 200;
+
+  |Admin|
+  :Notifikasi "Meja berhasil dihapus";
+  :Meja hilang dari daftar;
+endif
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A03: Edit & Hapus Meja\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Edit Meja ==
+ADM -> WEB : Klik "Edit" pada meja → ubah data
+WEB -> BE : PUT /api/tables/:id\n{tableNumber, capacity}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+BE -> DB : UPDATE tables SET table_number=?,\ncapacity=? WHERE id=?
+DB --> BE : table terbaru
+BE --> WEB : 200 OK {table}
+deactivate BE
+WEB --> ADM : Notifikasi "Meja diperbarui"
+
+== Hapus Meja ==
+ADM -> WEB : Klik "Hapus" → Konfirmasi dialog
+WEB -> BE : DELETE /api/tables/:id
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : DELETE FROM tables WHERE id=?
+DB --> BE : OK
+BE --> WEB : 200 OK
+deactivate BE
+WEB --> ADM : Notifikasi "Meja dihapus"\nMeja hilang dari list
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A04: Kelola Kategori Menu\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Manajemen Menu" → tab "Kategori";
+
+|Sistem|
+:GET /api/menu-categories → tampilkan\ndaftar kategori beserta jumlah menu;
+
+|Admin|
+if (Aksi?) then (Tambah Kategori)
+  :Klik "Tambah Kategori";
+  :Isi nama, deskripsi, urutan tampil;
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input (Zod);
+  if (Valid?) then (Tidak)
+    :Return 400;
+    |Admin|
+    :Perbaiki input;
+    stop
+  else (Ya)
+  endif
+  :INSERT INTO menu_categories;
+  :Return 201;
+  |Admin|
+  :Notifikasi "Kategori ditambahkan";
+
+else if (Aksi?) then (Edit Kategori)
+  :Klik "Edit" pada kategori;
+  :Ubah nama / deskripsi / urutan;
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input;
+  :UPDATE menu_categories SET ...;
+  :Return 200;
+  |Admin|
+  :Notifikasi "Kategori diperbarui";
+
+else (Hapus Kategori)
+  :Klik "Hapus" pada kategori;
+  :Konfirmasi dialog;
+  |Sistem|
+  :Cek apakah kategori\nmasih punya item menu;
+  if (Ada menu?) then (Ya)
+    :Return 400\n"Cannot delete — has menu items";
+    |Admin|
+    :Tampil pesan error;
+    stop
+  else (Tidak)
+  endif
+  :DELETE FROM menu_categories;
+  :Return 200;
+  |Admin|
+  :Notifikasi "Kategori dihapus";
+endif
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A04: Kelola Kategori Menu\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Lihat Kategori ==
+ADM -> WEB : Buka tab "Kategori Menu"
+WEB -> BE : GET /api/menu-categories
+activate BE
+BE -> DB : SELECT menu_categories WITH COUNT(menus)\nORDER BY display_order
+DB --> BE : [kategori + jumlah menu]
+BE --> WEB : 200 OK [categories]
+deactivate BE
+WEB --> ADM : Tampilkan daftar kategori
+
+== Tambah Kategori ==
+ADM -> WEB : Klik "Tambah" → isi form
+WEB -> BE : POST /api/menu-categories\n{name, description, displayOrder}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+BE -> DB : INSERT INTO menu_categories
+DB --> BE : kategori baru
+BE --> WEB : 201 Created
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Edit Kategori ==
+ADM -> WEB : Klik Edit → ubah data → Simpan
+WEB -> BE : PUT /api/menu-categories/:id
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : UPDATE menu_categories SET ... WHERE id=?
+DB --> BE : kategori terbaru
+BE --> WEB : 200 OK
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Hapus Kategori ==
+ADM -> WEB : Klik "Hapus" → Konfirmasi
+WEB -> BE : DELETE /api/menu-categories/:id
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : SELECT COUNT(*) FROM menus\nWHERE category_id = ?
+DB --> BE : count
+alt count > 0
+  BE --> WEB : 400 "Cannot delete — has menu items"
+  WEB --> ADM : Tampil pesan error
+else count = 0
+  BE -> DB : DELETE FROM menu_categories WHERE id=?
+  DB --> BE : OK
+  BE --> WEB : 200 OK
+  deactivate BE
+  WEB --> ADM : Notifikasi "Kategori dihapus"
+end
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A05: Kelola Menu Item\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka "Manajemen Menu" → tab "Menu";
+
+|Sistem|
+:GET /api/menus → tampilkan daftar menu\nbeserta kategori & status;
+
+|Admin|
+if (Aksi?) then (Tambah Menu)
+  :Klik "Tambah Menu";
+  :Isi form:\n- Nama, Kategori, Harga\n- Deskripsi, Stok (opsional)\n- Status tersedia;
+  :Upload foto menu (opsional);
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input (Zod);
+  if (Valid?) then (Tidak)
+    :Return 400;
+    |Admin|
+    :Perbaiki input;
+    stop
+  else (Ya)
+  endif
+  if (Ada file foto?) then (Ya)
+    :Proses upload via Multer;
+    :Simpan ke /uploads/menus/;
+    :Set imageUrl;
+  else (Tidak)
+  endif
+  :INSERT INTO menus;
+  :Return 201;
+  |Admin|
+  :Notifikasi "Menu ditambahkan";
+
+else if (Aksi?) then (Edit Menu)
+  :Klik "Edit" pada item menu;
+  :Ubah harga / deskripsi /\nstatus / gambar;
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input;
+  if (Ada foto baru?) then (Ya)
+    :Upload & set imageUrl baru;
+  else (Tidak)
+  endif
+  :UPDATE menus SET ... WHERE id=?;
+  :Return 200;
+  |Admin|
+  :Notifikasi "Menu diperbarui";
+
+else if (Aksi?) then (Toggle Ketersediaan)
+  :Klik toggle "Tersedia/Tidak";
+  |Sistem|
+  :UPDATE menus SET is_available=?;
+  :Return 200;
+  |Admin|
+  :Status menu berubah di tampilan;
+
+else (Hapus Menu)
+  :Klik "Hapus" → Konfirmasi;
+  |Sistem|
+  :DELETE FROM menus WHERE id=?;
+  :Return 200;
+  |Admin|
+  :Notifikasi "Menu dihapus";
+endif
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A05: Kelola Menu Item\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Multer\n(Upload)" as MLT
+database "PostgreSQL" as DB
+
+== Lihat Menu ==
+ADM -> WEB : Buka tab "Menu"
+WEB -> BE : GET /api/menus
+activate BE
+BE -> DB : SELECT menus WITH category\nORDER BY category.display_order, name
+DB --> BE : [menus]
+BE --> WEB : 200 OK [menus]
+deactivate BE
+WEB --> ADM : Tampilkan daftar menu
+
+== Tambah Menu ==
+ADM -> WEB : Klik "Tambah" → isi form + upload foto
+WEB -> BE : POST /api/menus (multipart/form-data)
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> MLT : Proses upload file
+MLT -> MLT : Simpan ke /uploads/menus/
+MLT --> BE : imageUrl
+BE -> BE : Zod validation
+BE -> DB : INSERT INTO menus\n{name,categoryId,price,description,\nstockCount,isAvailable,imageUrl}
+DB --> BE : menu baru + kategori
+BE --> WEB : 201 Created {menu}
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Edit Menu ==
+ADM -> WEB : Klik Edit → ubah data → Simpan
+WEB -> BE : PUT /api/menus/:id (multipart)
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+alt Ada gambar baru
+  BE -> MLT : Upload gambar baru
+  MLT --> BE : imageUrl baru
+end
+BE -> DB : UPDATE menus SET ... WHERE id=?
+DB --> BE : menu terbaru
+BE --> WEB : 200 OK {menu}
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Toggle Ketersediaan ==
+ADM -> WEB : Klik toggle is_available
+WEB -> BE : PUT /api/menus/:id {isAvailable: bool}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : UPDATE menus SET is_available=?
+DB --> BE : OK
+BE --> WEB : 200 OK
+deactivate BE
+WEB --> ADM : Status berubah di list
+
+== Hapus Menu ==
+ADM -> WEB : Klik "Hapus" → Konfirmasi
+WEB -> BE : DELETE /api/menus/:id
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : DELETE FROM menus WHERE id=?
+DB --> BE : OK
+BE --> WEB : 200 OK
+deactivate BE
+WEB --> ADM : Notifikasi "Menu dihapus"
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A06: Kelola Pengaturan Sistem\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Pengaturan";
+
+|Sistem|
+:GET /api/settings → tampilkan\nsemua konfigurasi (key-value);
+
+|Admin|
+:Melihat pengaturan saat ini:\n- Nama Kafe\n- Aktifkan Pajak (on/off)\n- Persentase Pajak;
+:Mengubah nilai pengaturan;
+:Klik "Simpan Pengaturan";
+
+|Sistem|
+:Validasi input;
+if (Valid?) then (Tidak)
+  :Return 400;
+  |Admin|
+  :Perbaiki input;
+  stop
+else (Ya)
+endif
+:Prisma.$transaction:\nupsert setiap key-value\n(update jika ada, insert jika baru);
+if (Berhasil?) then (Ya)
+  :Return 200\n{message: "Settings updated"};
+  |Admin|
+  :Notifikasi "Pengaturan disimpan";
+  :Pengaturan berlaku untuk\ntransaksi berikutnya;
+else (Tidak)
+  :Return 500;
+  |Admin|
+  :Tampil pesan error;
+endif
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A06: Kelola Pengaturan Sistem\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Lihat Pengaturan ==
+ADM -> WEB : Buka menu "Pengaturan"
+WEB -> BE : GET /api/settings
+activate BE
+BE -> DB : SELECT * FROM settings ORDER BY key
+DB --> BE : [{key, value, label}]
+BE --> WEB : 200 OK [settings]
+deactivate BE
+WEB --> ADM : Tampilkan form pengaturan
+
+== Simpan Pengaturan ==
+ADM -> WEB : Ubah nilai → Klik "Simpan"
+WEB -> BE : PUT /api/settings\n[{key, value, label}, ...]
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Validasi input array
+BE -> DB : Prisma.$transaction:\n  untuk setiap setting →\n  UPSERT (update/insert by key)
+note right
+  Contoh key:
+  "restaurant_name"
+  "tax_enabled" = "true"
+  "tax_rate" = "0.11"
+end note
+DB --> BE : [updated settings]
+BE --> WEB : 200 OK {message, settings}
+deactivate BE
+WEB --> ADM : Notifikasi "Pengaturan disimpan"
+note over WEB, BE
+  Pengaturan langsung berlaku:
+  OrdersService.create() membaca
+  tax_enabled & tax_rate dari DB
+  di setiap pembuatan order baru.
+end note
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A07: Lihat Laporan Penjualan\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Laporan";
+
+|Sistem|
+:Tampilkan halaman laporan\nfilter default: 30 hari terakhir;
+
+|Admin|
+:Set rentang tanggal (startDate - endDate);
+:Klik "Tampilkan";
+
+|Sistem|
+:GET /api/reports/sales\n?startDate=...&endDate=...;
+:Query orders WHERE status='completed'\nAND createdAt BETWEEN start AND end;
+:Hitung:\n- Total Pendapatan\n- Total Pesanan\n- Rata-rata Nilai Pesanan;
+:Buat daily breakdown (groupBy tanggal);
+:Return data laporan;
+
+|Admin|
+:Melihat grafik pendapatan harian\n(Recharts LineChart/BarChart);
+:Melihat ringkasan:\n- Total Revenue\n- Total Orders\n- Average Order Value;
+
+if (Ekspor data?) then (Ya)
+  :Download data laporan;
+else (Tidak)
+endif
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A07: Lihat Laporan Penjualan\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React + Recharts)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+ADM -> WEB : Buka "Laporan"\nSet rentang tanggal → Klik "Tampilkan"
+WEB -> BE : GET /api/reports/sales\n?startDate=...&endDate=...
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM orders\nWHERE status='completed'\nAND created_at BETWEEN ? AND ?
+DB --> BE : [order records]
+BE -> BE : Hitung totalRevenue,\ntotalOrders, avgOrderValue
+BE -> BE : Buat daily breakdown\n(groupBy tanggal, sum revenue)
+BE --> WEB : 200 OK {\n  summary:{totalRevenue,\n    totalOrders, avgOrderValue},\n  daily:[{date,revenue,orders}]\n}
+deactivate BE
+WEB -> WEB : Render Recharts\n(LineChart / BarChart)
+WEB --> ADM : Tampil grafik harian + ringkasan total
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A08: Lihat Menu Terlaris & Laporan Per Channel\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Laporan";
+:Set rentang tanggal;
+
+if (Jenis laporan?) then (Menu Terlaris)
+  :Klik "Menu Terlaris";
+
+  |Sistem|
+  :GET /api/reports/top-menus\n?startDate=...&endDate=...&limit=10;
+  :GroupBy menuId & menuName\npada order_items;
+  :SUM(quantity, subtotal)\nper menu item;
+  :Urutkan DESC by quantity;
+  :Return top 10 menu;
+
+  |Admin|
+  :Melihat tabel menu terlaris:\n- Nama menu\n- Total terjual (qty)\n- Total revenue;
+
+else (Per Channel)
+  :Klik "Per Channel";
+
+  |Sistem|
+  :GET /api/reports/by-channel;
+  :Aggregate orders by order_source\n(qr_self_order vs pos_manual);
+  :Return {orders, revenue} per channel;
+
+  |Admin|
+  :Melihat perbandingan:\n- QR Self-Order: total pesanan & revenue\n- POS Manual: total pesanan & revenue;
+  :Render chart perbandingan\n(PieChart / BarChart);
+endif
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A08: Menu Terlaris & Laporan Per Channel\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React + Recharts)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Menu Terlaris ==
+ADM -> WEB : Klik "Menu Terlaris"\nSet rentang tanggal
+WEB -> BE : GET /api/reports/top-menus\n?startDate=...&endDate=...&limit=10
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : SELECT order_items\nGROUP BY menu_id, menu_name\nSUM(quantity, subtotal)\nWHERE order.status='completed'\nORDER BY SUM(qty) DESC LIMIT 10
+DB --> BE : [{menuId, menuName,\ntotalQty, totalRevenue}]
+BE --> WEB : 200 OK [top menus]
+deactivate BE
+WEB --> ADM : Tampilkan tabel menu terlaris
+
+== Laporan Per Channel ==
+ADM -> WEB : Klik "Per Channel"
+WEB -> BE : GET /api/reports/by-channel\n?startDate=...&endDate=...
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : AGGREGATE orders GROUP BY order_source:\n  COUNT(*) & SUM(total_amount)\n  WHERE status='completed'
+DB --> BE : {qr_self_order:{orders,revenue},\npos_manual:{orders,revenue}}
+BE --> WEB : 200 OK {byChannel}
+deactivate BE
+WEB -> WEB : Render Recharts PieChart/BarChart
+WEB --> ADM : Tampil perbandingan\nQR Self-Order vs POS Manual
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #007700
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-AK01: Generate QR Code Meja\n(Admin / Kasir)
+
+|Admin / Kasir|
+start
+:Login ke POS Web;
+:Buka "Manajemen Meja";
+
+|Sistem|
+:Tampilkan daftar meja beserta\nstatus & QR session aktif;
+
+|Admin / Kasir|
+if (Generate untuk?) then (Satu Meja)
+  :Klik "Generate QR" pada meja tertentu;
+
+  |Sistem|
+  :Terima POST /api/tables/:id/generate-qr;
+  :Cari meja di database;
+  if (Meja ada?) then (Tidak)
+    :Return 404 Not Found;
+    |Admin / Kasir|
+    :Tampil pesan error;
+    stop
+  else (Ya)
+  endif
+  :Deaktivasi semua QR session\nlama milik meja (is_active = false);
+  :Generate UUID baru → sessionToken;
+  :Bentuk URL:\n{CUSTOMER_APP_URL}/menu?token={sessionToken};
+  :QRCode.toDataURL(url) → base64 PNG;
+  :Hitung expiresAt (+1 tahun);
+  :INSERT INTO qr_sessions\n{tableId, sessionToken, qrCodeUrl,\nis_active:true, expiresAt};
+  :UPDATE tables SET status='occupied';
+  :Return 201 {session, qrUrl};
+
+  |Admin / Kasir|
+  :Tampilkan preview QR Code;
+  :Opsi Download / Print QR;
+
+else (Semua Meja Sekaligus)
+  :Klik "Generate Semua QR";
+
+  |Sistem|
+  :Terima POST /api/tables/generate-all-qr;
+  :Ambil semua meja dari database;
+  repeat
+    :Cek QR session aktif &\nbelum expired untuk meja ini;
+    if (Sudah ada QR aktif?) then (Ya)
+      :Tandai status: "skipped";
+    else (Tidak)
+      :Generate QR session baru;
+      :Tandai status: "generated";
+    endif
+  repeat while (Masih ada meja?) is (Ya)
+  :Return [{tableNumber, status}];
+
+  |Admin / Kasir|
+  :Tampil ringkasan:\njumlah generated vs skipped;
+endif
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #007700
+skinparam ParticipantBackgroundColor #D5E8D4
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-AK01: Generate QR Code Meja\n(Admin / Kasir)
+
+actor "Admin/Kasir" as STF
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "qrcode\n(Library)" as QRLIB
+database "PostgreSQL" as DB
+
+== Generate QR Satu Meja ==
+STF -> WEB : Klik "Generate QR" pada meja
+WEB -> BE : POST /api/tables/:id/generate-qr\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : OK
+BE -> DB : SELECT FROM tables WHERE id=?
+DB --> BE : table / null
+alt Meja tidak ada
+  BE --> WEB : 404 Not Found
+  WEB --> STF : Tampil error
+else Meja ada
+  BE -> DB : UPDATE qr_sessions\nSET is_active=false\nWHERE table_id=? AND is_active=true
+  DB --> BE : OK
+  BE -> BE : Generate UUID → sessionToken
+  BE -> BE : URL = CUSTOMER_APP_URL\n+"/menu?token="+sessionToken
+  BE -> QRLIB : QRCode.toDataURL(url,\n{width:400, margin:2})
+  QRLIB --> BE : base64 PNG dataURI
+  BE -> BE : expiresAt = now + 1 tahun
+  BE -> DB : INSERT INTO qr_sessions\n{tableId, sessionToken,\nqrCodeUrl, isActive:true, expiresAt}
+  DB --> BE : QrSession record
+  BE -> DB : UPDATE tables\nSET status='occupied' WHERE id=?
+  DB --> BE : OK
+  BE --> WEB : 201 Created\n{session:{...}, qrUrl}
+  deactivate BE
+  WEB --> STF : Tampil preview QR Code\n(render <img src=base64>)
+end
+
+== Generate QR Semua Meja ==
+STF -> WEB : Klik "Generate Semua QR"
+WEB -> BE : POST /api/tables/generate-all-qr
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM tables ORDER BY table_number
+DB --> BE : [all tables]
+loop Setiap meja
+  BE -> DB : SELECT FROM qr_sessions\nWHERE table_id=? AND is_active=true\nAND expires_at > now()
+  DB --> BE : existing / null
+  alt QR aktif ada
+    BE -> BE : status = 'skipped'
+  else Tidak ada
+    BE -> BE : Generate QR session baru
+    BE -> BE : status = 'generated'
+  end
+end
+BE --> WEB : 200 OK [{tableNumber, status}]
+deactivate BE
+WEB --> STF : Tampil ringkasan hasil generate
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #007700
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-AK02: Lihat Daftar & Detail Meja\n(Admin / Kasir)
+
+|Admin / Kasir|
+start
+:Login ke POS Web;
+:Buka menu "Manajemen Meja";
+
+|Sistem|
+:GET /api/tables → query semua meja\nORDER BY table_number;
+:Tampilkan daftar meja:\n- Nomor Meja\n- Kapasitas\n- Status (available/occupied/reserved);
+
+|Admin / Kasir|
+:Melihat daftar meja &\nstatus masing-masing;
+
+if (Lihat detail meja?) then (Ya)
+  :Klik pada meja tertentu;
+
+  |Sistem|
+  :GET /api/tables/:id → data meja;
+  :GET /api/tables/:id/active-session\n→ QR session aktif (jika ada);
+  :Tampilkan detail:\n- Info meja (nomor, kapasitas, status)\n- QR session aktif (token, expiresAt)\n- Preview QR Code (base64);
+
+  |Admin / Kasir|
+  :Melihat detail meja &\nQR session yang aktif;
+
+  if (Tutup QR session?) then (Ya)
+    :Klik "Tutup Sesi";
+    |Sistem|
+    :POST /api/qr-sessions/:token/close;
+    :UPDATE qr_sessions SET is_active=false;
+    :UPDATE tables SET status='available';
+    :Return 200;
+    |Admin / Kasir|
+    :Notifikasi "Sesi ditutup";
+    :Status meja kembali "available";
+  else (Tidak)
+  endif
+else (Tidak)
+endif
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #007700
+skinparam ParticipantBackgroundColor #D5E8D4
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-AK02: Lihat Daftar & Detail Meja\n(Admin / Kasir)
+
+actor "Admin/Kasir" as STF
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Lihat Daftar Meja ==
+STF -> WEB : Buka "Manajemen Meja"
+WEB -> BE : GET /api/tables\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()
+AUTH --> BE : OK (semua role staff)
+BE -> DB : SELECT * FROM tables\nORDER BY table_number
+DB --> BE : [table records]
+BE --> WEB : 200 OK [tables]
+deactivate BE
+WEB --> STF : Tampil daftar meja + status badge
+
+== Lihat Detail & QR Session Aktif ==
+STF -> WEB : Klik meja tertentu
+WEB -> BE : GET /api/tables/:id/active-session
+activate BE
+BE -> AUTH : authenticate()
+AUTH --> BE : OK
+BE -> DB : SELECT FROM qr_sessions\nWHERE table_id=? AND is_active=true\nORDER BY created_at DESC LIMIT 1
+DB --> BE : QrSession / null
+BE --> WEB : 200 OK {session / null}
+deactivate BE
+WEB --> STF : Tampil detail meja &\npreview QR Code (jika ada sesi aktif)
+
+== Tutup QR Session ==
+STF -> WEB : Klik "Tutup Sesi"
+WEB -> BE : POST /api/qr-sessions/:token/close\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : OK
+BE -> DB : SELECT FROM qr_sessions\nWHERE session_token = ?
+DB --> BE : session record
+BE -> DB : UPDATE qr_sessions\nSET is_active=false WHERE id=?
+DB --> BE : OK
+BE -> DB : UPDATE tables\nSET status='available' WHERE id=?
+DB --> BE : OK
+BE --> WEB : 200 OK {message:"Session closed"}
+deactivate BE
+WEB --> STF : Notifikasi "Sesi ditutup"\nStatus meja → available
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #007700
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-AK03: Lihat & Kelola Antrian Pesanan\n(Admin / Kasir)
+
+|Admin / Kasir|
+start
+:Login ke POS Web;
+:Buka halaman "Antrian Pesanan";
+
+|Sistem|
+:GET /api/orders/queue → ambil semua\norder aktif (bukan completed/cancelled)\nORDER BY created_at ASC;
+:Join ke Socket.io room:kasir;
+:Tampilkan antrian pesanan:\n- Nomor Pesanan\n- Nomor Meja / Nama Customer\n- Items & Qty\n- Status\n- Waktu masuk;
+
+|Admin / Kasir|
+:Memantau antrian pesanan;
+
+:Menerima notifikasi realtime\n(Socket.io event "order:new"\ndan "order:status_update");
+
+if (Lihat detail pesanan?) then (Ya)
+  :Klik pesanan tertentu;
+  |Sistem|
+  :GET /api/orders/:id → detail lengkap\n(items, table, payment status);
+  |Admin / Kasir|
+  :Melihat detail lengkap pesanan;
+else (Tidak)
+endif
+
+if (Filter pesanan?) then (Ya)
+  :Set filter:\n- Status pesanan\n- Tanggal\n- Sumber (QR / POS);
+  |Sistem|
+  :GET /api/orders?status=...&date=...;
+  :Return daftar pesanan terfilter;
+  |Admin / Kasir|
+  :Melihat pesanan sesuai filter;
+else (Tidak)
+endif
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #007700
+skinparam ParticipantBackgroundColor #D5E8D4
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-AK03: Lihat & Kelola Antrian Pesanan\n(Admin / Kasir)
+
+actor "Admin/Kasir" as STF
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+database "PostgreSQL" as DB
+
+== Load Antrian Awal ==
+STF -> WEB : Buka "Antrian Pesanan"
+WEB -> BE : GET /api/orders/queue\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir','dapur')
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM orders\nWHERE status NOT IN\n('completed','cancelled')\nORDER BY created_at ASC\nINCLUDE orderItems, table
+DB --> BE : [active orders]
+BE --> WEB : 200 OK [orders]
+deactivate BE
+WEB -> SOC : socket.emit('join:room', 'room:kasir')
+SOC --> WEB : Joined room:kasir
+WEB --> STF : Tampil antrian pesanan
+
+== Update Realtime (saat ada pesanan baru) ==
+SOC -> WEB : emit 'order:new' {order}
+WEB -> WEB : Tambahkan pesanan baru\nke state antrian
+WEB --> STF : Antrian otomatis diperbarui
+
+== Update Realtime (status berubah) ==
+SOC -> WEB : emit 'order:status_update'\n{orderId, status}
+WEB -> WEB : Update status pesanan\ndi state antrian
+WEB --> STF : Tampilan status berubah realtime
+
+== Lihat Detail Pesanan ==
+STF -> WEB : Klik pesanan tertentu
+WEB -> BE : GET /api/orders/:id
+activate BE
+BE -> DB : SELECT * FROM orders WHERE id=?\nINCLUDE orderItems, table, user, payment
+DB --> BE : order detail
+BE --> WEB : 200 OK {order detail}
+deactivate BE
+WEB --> STF : Tampil detail lengkap
+
+== Filter Pesanan ==
+STF -> WEB : Set filter (status / tanggal)
+WEB -> BE : GET /api/orders\n?status=...&date=...
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM orders WHERE ...\nORDER BY created_at DESC
+DB --> BE : [filtered orders]
+BE --> WEB : 200 OK [orders]
+deactivate BE
+WEB --> STF : Tampil pesanan terfilter
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #007700
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-AK04: Update Status Pesanan\n(Admin / Kasir)
+
+note right
+  Alur status yang diizinkan:
+  pending → confirmed / cancelled
+  confirmed → preparing / cancelled
+  preparing → ready
+  ready → completed
+end note
+
+|Admin / Kasir|
+start
+:Buka "Antrian Pesanan" di POS Web;
+:Pilih pesanan dari antrian;
+:Klik tombol perubahan status\n(Konfirmasi / Batalkan / Selesai);
+
+|Sistem|
+:Terima PATCH /api/orders/:id/status\n{status: target};
+:Cari order di database;
+if (Order ada?) then (Tidak)
+  :Return 404;
+  |Admin / Kasir|
+  :Tampil error;
+  stop
+else (Ya)
+endif
+:Cek transisi status (ORDER_STATUS_FLOW);
+if (Transisi valid?) then (Tidak)
+  :Return 400\n"Cannot transition from X to Y";
+  |Admin / Kasir|
+  :Tampil pesan error transisi;
+  stop
+else (Ya)
+endif
+:UPDATE orders SET status = target\nWHERE id = ?;
+:Broadcast Socket.io:\n- order:status_update ke room:kasir\n- order:status_update ke room:table:{tableId};
+
+if (Status baru = "ready"?) then (Ya)
+  :Broadcast kitchen:order_ready\nke room:kasir;
+  |Admin / Kasir|
+  :Menerima notifikasi\n"Pesanan siap diantar";
+else (Tidak)
+endif
+
+:Return 200 order terbaru;
+
+|Admin / Kasir|
+:Status berubah di tampilan antrian;
+
+|Customer Web|
+:Menerima notifikasi realtime\nperubahan status pesanan;
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #007700
+skinparam ParticipantBackgroundColor #D5E8D4
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-AK04: Update Status Pesanan\n(Admin / Kasir)
+
+actor "Admin/Kasir" as STF
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+participant "Customer\nWeb" as CWB
+database "PostgreSQL" as DB
+
+STF -> WEB : Klik tombol status\n(misal: "Konfirmasi" / "Selesai")
+WEB -> BE : PATCH /api/orders/:id/status\n{status: "confirmed" / "completed" / ...}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir','dapur')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+BE -> DB : SELECT * FROM orders WHERE id=?
+DB --> BE : order {id, status, tableId}
+alt Order tidak ditemukan
+  BE --> WEB : 404 Not Found
+  WEB --> STF : Tampil error
+else
+  BE -> BE : Cek ORDER_STATUS_FLOW:\nallowed = flow[currentStatus]
+  alt Transisi tidak valid
+    BE --> WEB : 400\n"Cannot transition from X to Y"
+    WEB --> STF : Tampil pesan error
+  else Transisi valid
+    BE -> DB : UPDATE orders\nSET status=? WHERE id=?
+    DB --> BE : order terbaru
+    BE -> SOC : SocketEmitter.orderStatusUpdate\n(orderId, status, tableId)
+    SOC -> WEB : emit 'order:status_update'\nke room:kasir & room:kitchen
+    SOC -> CWB : emit 'order:status_update'\nke room:table:{tableId}
+    CWB --> CWB : Update tampilan\nstatus pesanan pelanggan
+    alt Status = 'ready'
+      BE -> SOC : SocketEmitter.kitchenOrderReady(orderId)
+      SOC -> WEB : emit 'kitchen:order_ready'\nke room:kasir
+      WEB --> STF : Notifikasi popup\n"Pesanan siap diantar!"
+    end
+    BE --> WEB : 200 OK {order updated}
+    deactivate BE
+    WEB --> STF : Status berubah di antrian
+  end
+end
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #007700
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-AK05: Konfirmasi Pembayaran Cash\n(Admin / Kasir)
+
+|Admin / Kasir|
+start
+:Buka "Antrian Pesanan";
+:Pilih pesanan dengan\nmetode bayar Cash;
+:Menerima uang tunai dari pelanggan;
+:Klik "Konfirmasi Pembayaran Cash";
+
+|Sistem|
+:Tampilkan form konfirmasi:\n- Total tagihan\n- Input nominal diterima;
+
+|Admin / Kasir|
+:Input nominal uang diterima;
+:Klik "Konfirmasi";
+
+|Sistem|
+:Terima POST /api/payments/cash-confirm\n{orderId, amountPaid};
+:Cari payment record (orderId);
+if (Payment ada?) then (Tidak)
+  :Return 404;
+  |Admin / Kasir|
+  :Tampil error;
+  stop
+else (Ya)
+endif
+if (Status sudah "paid"?) then (Ya)
+  :Return 400 "Already paid";
+  |Admin / Kasir|
+  :Tampil "Pesanan sudah dibayar";
+  stop
+else (Tidak)
+endif
+:Hitung kembalian:\nchange = amountPaid - totalAmount;
+:Prisma.$transaction:\n- UPDATE payments SET status='paid', paidAt=now()\n- UPDATE orders SET status='confirmed';
+:Broadcast Socket.io:\n- payment:confirmed → room:kasir\n- payment:confirmed → room:table:{tableId}\n- order:status_update "confirmed";
+:Return {payment, change};
+
+|Admin / Kasir|
+:Tampil kembalian: "Rp X.XXX";
+:Serahkan kembalian ke pelanggan;
+
+|Customer Web|
+:Menerima notifikasi realtime\n"Pembayaran dikonfirmasi";
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #007700
+skinparam ParticipantBackgroundColor #D5E8D4
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-AK05: Konfirmasi Pembayaran Cash\n(Admin / Kasir)
+
+actor "Admin/Kasir" as STF
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+participant "Customer\nWeb" as CWB
+database "PostgreSQL" as DB
+
+STF -> WEB : Pilih pesanan Cash\nKlik "Konfirmasi Pembayaran Cash"
+WEB --> STF : Tampil form konfirmasi\n(total tagihan + input nominal)
+STF -> WEB : Input amountPaid → Klik "Konfirmasi"
+WEB -> BE : POST /api/payments/cash-confirm\n{orderId, amountPaid}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : OK
+BE -> DB : SELECT FROM payments\nWHERE order_id=?
+DB --> BE : payment record
+alt Tidak ditemukan
+  BE --> WEB : 404 Not Found
+  WEB --> STF : Tampil error
+else Ditemukan
+  alt Status sudah 'paid'
+    BE --> WEB : 400 "Already paid"
+    WEB --> STF : "Pesanan sudah dibayar"
+  else Status 'pending'
+    BE -> DB : SELECT FROM orders WHERE id=?
+    DB --> BE : order {totalAmount, tableId}
+    BE -> BE : change = amountPaid - totalAmount
+    BE -> DB : Prisma.$transaction:\n  UPDATE payments SET\n    status='paid', paidAt=now()\n  UPDATE orders SET\n    status='confirmed'
+    DB --> BE : [updatedPayment, updatedOrder]
+    BE -> SOC : SocketEmitter.paymentConfirmed\n(orderId, tableId)
+    SOC -> WEB  : emit 'payment:confirmed'\nke room:kasir
+    SOC -> CWB  : emit 'payment:confirmed'\nke room:table:{tableId}
+    BE -> SOC : SocketEmitter.orderStatusUpdate\n('confirmed', tableId)
+    SOC -> CWB : emit 'order:status_update'\nke room:table:{tableId}
+    CWB --> CWB : Update status pesanan
+    BE --> WEB : 200 OK {payment, change}
+    deactivate BE
+    WEB --> STF : Tampil kembalian\n"Kembalian: Rp X.XXX"
+  end
+end
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #005500
+skinparam ActivityBackgroundColor #CCFFCC
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-K01: Input Pesanan Manual (POS)\n(Kasir)
+
+|Kasir|
+start
+:Login ke POS Web (sebagai Kasir);
+:Buka "Pesanan Baru" di KasirPage;
+
+|Sistem|
+:GET /api/menus?onlyAvailable=true\n→ tampilkan daftar menu tersedia;
+:GET /api/tables → daftar meja;
+
+|Kasir|
+:Pilih tipe pesanan;
+if (Tipe?) then (Dine-In)
+  :Pilih nomor meja dari daftar;
+else (Take-Away)
+  :Input nama pelanggan;
+endif
+
+:Pilih item menu dari daftar;
+:Atur jumlah (qty);
+:Tambahkan catatan item (opsional);
+
+if (Tambah item lagi?) then (Ya)
+  :Kembali pilih menu;
+else (Tidak)
+endif
+
+:Review daftar pesanan\n(item, qty, harga, subtotal);
+:Klik "Buat Pesanan";
+
+|Sistem|
+:Validasi input (Zod);
+if (Valid?) then (Tidak)
+  :Return 400 error;
+  |Kasir|
+  :Perbaiki input;
+  stop
+else (Ya)
+endif
+:Fetch harga menu terkini dari DB;
+:Validasi ketersediaan semua item;
+if (Ada item tidak tersedia?) then (Ya)
+  :Return 400 "Items not available";
+  |Kasir|
+  :Tampil error, hapus item;
+  stop
+else (Tidak)
+endif
+:Ambil tax_enabled & tax_rate\ndari settings;
+:Hitung subtotal, taxAmount, totalAmount;
+:Prisma.$transaction:\n- INSERT INTO orders\n- INSERT INTO order_items\n- Kurangi stockCount (jika ada);
+:Broadcast Socket.io "order:new"\nke room:kasir & room:kitchen;
+:Return 201 order baru;
+
+|Kasir|
+:Tampil konfirmasi:\n"Pesanan #XXX berhasil dibuat";
+:Nomor pesanan ditampilkan;
+:Diarahkan ke pilihan pembayaran;
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #005500
+skinparam ParticipantBackgroundColor #CCFFCC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-K01: Input Pesanan Manual (POS)\n(Kasir)
+
+actor "Kasir" as KSR
+participant "POS Web\n(KasirPage)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+participant "POS Web\n(Kitchen)" as KIT
+database "PostgreSQL" as DB
+
+KSR -> WEB : Buka "Pesanan Baru"
+WEB -> BE : GET /api/menus?onlyAvailable=true
+activate BE
+BE -> DB : SELECT menus WHERE is_available=true\nWITH category ORDER BY display_order
+DB --> BE : [menus]
+BE --> WEB : 200 OK [menus]
+deactivate BE
+WEB --> KSR : Tampil form pesanan + daftar menu
+
+KSR -> WEB : Pilih meja / isi nama\nPilih menu + qty\nKlik "Buat Pesanan"
+
+WEB -> BE : POST /api/orders\n{orderSource:'pos_manual',\norderType:'dine_in'/'take_away',\ntableId/customerName,\nitems:[{menuId,quantity,notes}]}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : {userId, role:'kasir'}
+
+BE -> BE : Zod validation
+
+BE -> DB : SELECT menus WHERE id IN [menuIds]
+DB --> BE : [menu records + harga]
+
+alt Menu tidak ditemukan / tidak tersedia
+  BE --> WEB : 400 Bad Request
+  WEB --> KSR : Tampil error
+else Semua valid
+  BE -> DB : SELECT FROM settings\nWHERE key IN ('tax_enabled','tax_rate')
+  DB --> BE : {tax_enabled, tax_rate}
+
+  BE -> BE : Hitung per item:\n  itemSubtotal = price * qty\nHitung total:\n  subtotal = sum(itemSubtotal)\n  taxAmount = subtotal * taxRate\n  totalAmount = subtotal + tax
+
+  BE -> DB : Prisma.$transaction:\n  INSERT INTO orders {...}\n  INSERT INTO order_items [{...}]\n  UPDATE menus stockCount (jika ada)
+  DB --> BE : order + orderItems
+
+  BE -> SOC : SocketEmitter.newOrder(order)
+  SOC -> WEB : emit 'order:new'\nke room:kasir
+  SOC -> KIT : emit 'order:new'\nke room:kitchen
+  KIT --> KIT : Tampil pesanan baru\ndi tampilan dapur
+
+  BE --> WEB : 201 Created\n{order:{id,orderNumber,totalAmount,...}}
+  deactivate BE
+  WEB --> KSR : Konfirmasi "Pesanan #XXX berhasil"\nArahkan ke halaman pembayaran
+end
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #0055AA
+skinparam ActivityBackgroundColor #DAE8FC
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-D01: Lihat Antrian Pesanan Dapur\n(Dapur)
+
+|Dapur|
+start
+:Login ke POS Web (sebagai Dapur);
+:Buka KitchenPage;
+
+|Sistem|
+:GET /api/orders/queue → ambil semua\norder aktif (bukan completed/cancelled)\nORDER BY created_at ASC;
+:Tampilkan antrian:\n- Nomor Pesanan\n- Nomor Meja\n- Item + Qty + Catatan\n- Status & Waktu Masuk;
+
+|Dapur|
+:Join Socket.io room:kitchen;
+
+|Sistem|
+:Terhubung ke room:kitchen;
+
+|Dapur|
+:Memantau antrian pesanan;
+
+:Menerima notifikasi realtime\nevent "order:new" dari Socket.io;
+
+|Sistem|
+:Tampilkan pesanan baru\ndi antrian secara otomatis;
+
+|Dapur|
+:Melihat detail pesanan baru:\n- Semua item yang dipesan\n- Catatan khusus per item\n- Nomor meja / take-away;
+
+if (Menerima update status?) then (Ya)
+  |Sistem|
+  :Terima event "order:status_update"\ndari Socket.io;
+  :Update tampilan status\npesanan di antrian;
+  |Dapur|
+  :Lihat perubahan status\ndi antrian;
+else (Tidak)
+endif
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #0055AA
+skinparam ParticipantBackgroundColor #DAE8FC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-D01: Lihat Antrian Pesanan Dapur\n(Dapur)
+
+actor "Dapur" as DPR
+participant "POS Web\n(KitchenPage)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+database "PostgreSQL" as DB
+
+== Load Antrian Awal ==
+DPR -> WEB : Login → Buka KitchenPage
+WEB -> BE : GET /api/orders/queue\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir','dapur')
+AUTH --> BE : OK {role:'dapur'}
+BE -> DB : SELECT * FROM orders\nWHERE status NOT IN ('completed','cancelled')\nORDER BY created_at ASC\nINCLUDE orderItems, table
+DB --> BE : [active orders]
+BE --> WEB : 200 OK [orders]
+deactivate BE
+
+WEB -> SOC : socket.emit('join:room', 'room:kitchen')
+SOC --> WEB : Joined room:kitchen
+
+WEB --> DPR : Tampil antrian pesanan\n(nomor, meja, items, status, waktu)
+
+== Realtime — Pesanan Baru Masuk ==
+note over SOC, WEB
+  Dipicu saat ada order baru
+  dari kasir (POS) atau customer (QR).
+end note
+SOC -> WEB : emit 'order:new' {order}
+WEB -> WEB : Tambah pesanan baru\nke state antrian
+WEB --> DPR : Pesanan baru muncul\ndi antrian otomatis
+
+== Realtime — Status Pesanan Berubah ==
+SOC -> WEB : emit 'order:status_update'\n{orderId, status}
+WEB -> WEB : Update status pesanan\ndi state antrian
+WEB --> DPR : Tampilan status berubah\ndi antrian
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #0055AA
+skinparam ActivityBackgroundColor #DAE8FC
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-D02: Update Status Masak\n(Dapur)
+
+note right
+  Transisi yang diizinkan oleh Dapur:
+  confirmed  → preparing
+  preparing  → ready
+end note
+
+|Dapur|
+start
+:Buka KitchenPage di POS Web;
+:Melihat pesanan dengan\nstatus "confirmed" di antrian;
+:Mulai memproses pesanan;
+:Klik tombol "Mulai Masak"\npada pesanan terpilih;
+
+|Sistem|
+:Terima PATCH /api/orders/:id/status\n{status: "preparing"};
+:Validasi autentikasi & role 'dapur';
+:Ambil order dari database;
+:Cek transisi: confirmed → preparing\n(sesuai ORDER_STATUS_FLOW);
+if (Transisi valid?) then (Tidak)
+  :Return 400 "Cannot transition";
+  |Dapur|
+  :Tampil pesan error;
+  stop
+else (Ya)
+endif
+:UPDATE orders SET status='preparing';
+:Broadcast Socket.io:\n- order:status_update ke room:kasir\n- order:status_update ke room:kitchen\n- order:status_update ke room:table:{tableId};
+:Return 200 order terbaru;
+
+|Dapur|
+:Status pesanan berubah → "Sedang Dimasak";
+:Menyiapkan & memasak pesanan;
+:Selesai memasak;
+:Klik tombol "Pesanan Siap";
+
+|Sistem|
+:Terima PATCH /api/orders/:id/status\n{status: "ready"};
+:Validasi transisi: preparing → ready;
+:UPDATE orders SET status='ready';
+:Broadcast Socket.io:\n- order:status_update ke semua room\n- kitchen:order_ready ke room:kasir\n  (notifikasi khusus kasir untuk antar);
+:Return 200;
+
+|Dapur|
+:Status pesanan → "Siap";
+
+|Kasir / Admin|
+:Menerima notifikasi popup\n"Pesanan #XXX siap diantar!";
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #0055AA
+skinparam ParticipantBackgroundColor #DAE8FC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-D02: Update Status Masak\n(Dapur)
+
+actor "Dapur" as DPR
+participant "POS Web\n(KitchenPage)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+participant "POS Web\n(Kasir)" as KSR
+participant "Customer\nWeb" as CWB
+database "PostgreSQL" as DB
+
+== Mulai Masak (confirmed → preparing) ==
+DPR -> WEB : Klik "Mulai Masak"\npada pesanan berstatus confirmed
+WEB -> BE : PATCH /api/orders/:id/status\n{status: "preparing"}\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir','dapur')
+AUTH --> BE : OK {role:'dapur'}
+BE -> BE : Zod validation
+BE -> DB : SELECT * FROM orders WHERE id=?
+DB --> BE : order {status:'confirmed', tableId}
+BE -> BE : Cek flow: confirmed → preparing = OK
+BE -> DB : UPDATE orders\nSET status='preparing' WHERE id=?
+DB --> BE : order terbaru
+BE -> SOC : SocketEmitter.orderStatusUpdate\n(orderId,'preparing',tableId)
+SOC -> WEB : emit 'order:status_update'\nke room:kitchen
+SOC -> KSR : emit 'order:status_update'\nke room:kasir
+SOC -> CWB : emit 'order:status_update'\nke room:table:{tableId}
+CWB --> CWB : Update status tampilan pelanggan
+BE --> WEB : 200 OK {order updated}
+deactivate BE
+WEB --> DPR : Status → "Sedang Dimasak"
+
+== Selesai Masak (preparing → ready) ==
+DPR -> WEB : Klik "Pesanan Siap"\npada pesanan berstatus preparing
+WEB -> BE : PATCH /api/orders/:id/status\n{status: "ready"}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir','dapur')
+AUTH --> BE : OK
+BE -> DB : SELECT * FROM orders WHERE id=?
+DB --> BE : order {status:'preparing', tableId}
+BE -> BE : Cek flow: preparing → ready = OK
+BE -> DB : UPDATE orders\nSET status='ready' WHERE id=?
+DB --> BE : order terbaru
+BE -> SOC : SocketEmitter.orderStatusUpdate\n(orderId,'ready',tableId)
+SOC -> WEB : emit 'order:status_update'\nke room:kitchen
+SOC -> CWB : emit 'order:status_update'\nke room:table:{tableId}
+BE -> SOC : SocketEmitter.kitchenOrderReady(orderId)
+SOC -> KSR : emit 'kitchen:order_ready'\nke room:kasir
+KSR --> KSR : Notifikasi popup\n"Pesanan #XXX siap diantar!"
+BE --> WEB : 200 OK {order updated}
+deactivate BE
+WEB --> DPR : Status → "Siap"
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #996600
+skinparam ActivityBackgroundColor #FFF2CC
+skinparam ActivityDiamondBackgroundColor #FFE6CC
+
+title Activity Diagram — UC-C01: Scan QR & Validasi Sesi\n(Customer)
+
+|Customer|
+start
+:Duduk di meja Kopilivium;
+:Scan QR Code menggunakan\nkamera smartphone;
+:Browser otomatis membuka\nCustomer Web App dengan URL:\n{APP_URL}/menu?token={sessionToken};
+
+|Sistem|
+:Baca sessionToken dari URL param;
+:GET /api/qr-sessions/validate/:token;
+:Cari QrSession di database\nWHERE session_token = ?;
+
+if (Session ditemukan?) then (Tidak)
+  :Return 404 "Invalid QR code";
+  |Customer|
+  :Tampil halaman error\n"QR tidak valid";
+  :Hubungi pelayan untuk\ngenerate QR baru;
+  stop
+else (Ya)
+endif
+
+if (is_active = false?) then (Ya)
+  :Return 400 "QR deactivated";
+  |Customer|
+  :Tampil error "QR tidak aktif";
+  stop
+else (Tidak)
+endif
+
+if (expires_at < sekarang?) then (Ya)
+  :Auto-set is_active = false;
+  :Return 400 "QR expired";
+  |Customer|
+  :Tampil error "QR kadaluarsa";
+  :Hubungi pelayan;
+  stop
+else (Tidak)
+endif
+
+:Return 200 {sessionId,\ntable:{id, tableNumber, capacity},\nexpiresAt};
+
+|Customer|
+:Simpan sessionId & tableId\ndi state (Zustand store);
+:Join Socket.io room:table:{tableId};
+:Diarahkan ke halaman menu digital;
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #996600
+skinparam ParticipantBackgroundColor #FFF2CC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFE6CC
+
+title Sequence Diagram — UC-C01: Scan QR & Validasi Sesi\n(Customer)
+
+actor "Customer" as CST
+participant "Customer Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Socket.io\nServer" as SOC
+database "PostgreSQL" as DB
+
+CST -> CST : Scan QR Code di meja\n(kamera smartphone)
+CST -> WEB : Browser buka URL:\n/menu?token={sessionToken}
+
+WEB -> WEB : Baca token dari URL params
+WEB -> BE : GET /api/qr-sessions/validate/{token}
+activate BE
+BE -> DB : SELECT * FROM qr_sessions\nWHERE session_token = ?\nINCLUDE table{id,tableNumber,capacity,status}
+DB --> BE : session / null
+
+alt Tidak ditemukan
+  BE --> WEB : 404 "Invalid QR code"
+  WEB --> CST : Halaman error "QR tidak valid"
+else is_active = false
+  BE --> WEB : 400 "QR deactivated"
+  WEB --> CST : Error "QR tidak aktif"
+else expires_at sudah lewat
+  BE -> DB : UPDATE qr_sessions\nSET is_active=false WHERE id=?
+  DB --> BE : OK
+  BE --> WEB : 400 "QR expired"
+  WEB --> CST : Error "QR kadaluarsa"
+else Semua valid
+  BE --> WEB : 200 OK {\n  sessionId,\n  table:{id,tableNumber,capacity},\n  expiresAt\n}
+  deactivate BE
+
+  WEB -> WEB : Simpan sessionId & tableId\ndi Zustand store
+  WEB -> SOC : socket.emit('join:room',\n'room:table:{tableId}')
+  SOC --> WEB : Joined room:table:{tableId}
+
+  WEB --> CST : Redirect ke halaman menu digital\n(UC-C02: Lihat & Cari Menu)
+end
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #996600
+skinparam ActivityBackgroundColor #FFF2CC
+skinparam ActivityDiamondBackgroundColor #FFE6CC
+
+title Activity Diagram — UC-C02: Lihat & Cari Menu\n(Customer)
+
+|Customer|
+start
+:Halaman menu digital terbuka\nsetelah QR session valid (UC-C01);
+
+|Sistem|
+:GET /api/menus?onlyAvailable=true\n→ ambil semua menu tersedia;
+:GET /api/menu-categories\n→ ambil semua kategori aktif;
+:Tampilkan menu berdasarkan kategori:\n- Nama, Deskripsi, Harga, Foto\n- Badge "Habis" jika tidak tersedia;
+
+|Customer|
+:Melihat daftar menu per kategori;
+
+if (Ingin filter per kategori?) then (Ya)
+  :Klik tab kategori\n(Kopi / Non-Kopi / Makanan / dll);
+  |Sistem|
+  :Filter tampilan menu\nsesuai kategori dipilih;
+  |Customer|
+  :Melihat menu kategori tersebut;
+else (Tidak)
+endif
+
+if (Ingin cari menu?) then (Ya)
+  :Ketik nama menu\ndi kolom pencarian;
+  |Sistem|
+  :Filter menu secara client-side\nsesuai keyword yang diketik;
+  |Customer|
+  :Melihat hasil pencarian;
+  if (Menu ditemukan?) then (Tidak)
+    :Tampil "Menu tidak ditemukan";
+    :Hapus keyword → kembali tampil semua;
+  else (Ya)
+  endif
+else (Tidak)
+endif
+
+if (Lihat detail menu?) then (Ya)
+  :Klik item menu;
+  |Sistem|
+  :GET /api/menus/:id → detail menu\n(nama, deskripsi lengkap, harga, foto);
+  |Customer|
+  :Melihat detail menu;
+else (Tidak)
+endif
+
+:Pilih menu untuk dipesan\n→ lanjut ke UC-C03 (Keranjang);
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #996600
+skinparam ParticipantBackgroundColor #FFF2CC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFE6CC
+
+title Sequence Diagram — UC-C02: Lihat & Cari Menu\n(Customer)
+
+actor "Customer" as CST
+participant "Customer Web\n(MenuPage)" as WEB
+participant "Backend\n(Express)" as BE
+database "PostgreSQL" as DB
+
+== Load Menu & Kategori ==
+WEB -> BE : GET /api/menu-categories?onlyActive=true
+activate BE
+BE -> DB : SELECT * FROM menu_categories\nWHERE is_active=true\nORDER BY display_order
+DB --> BE : [categories]
+BE --> WEB : 200 OK [categories]
+deactivate BE
+
+WEB -> BE : GET /api/menus?onlyAvailable=true
+activate BE
+BE -> DB : SELECT menus WITH category\nWHERE is_available=true\nORDER BY category.display_order, name
+DB --> BE : [menus]
+BE --> WEB : 200 OK [menus]
+deactivate BE
+
+WEB --> CST : Tampilkan menu per kategori\n(nama, foto, harga, deskripsi)
+
+== Filter Kategori ==
+CST -> WEB : Klik tab kategori tertentu
+WEB -> WEB : Filter state menus\nby categoryId (client-side)
+WEB --> CST : Tampil menu kategori terpilih
+
+== Cari Menu ==
+CST -> WEB : Ketik keyword di search bar
+WEB -> WEB : Filter state menus\nby name.includes(keyword) (client-side)
+WEB --> CST : Tampil hasil pencarian realtime
+
+== Lihat Detail Menu ==
+CST -> WEB : Klik item menu
+WEB -> BE : GET /api/menus/:id
+activate BE
+BE -> DB : SELECT * FROM menus\nWHERE id=? WITH category
+DB --> BE : menu detail
+BE --> WEB : 200 OK {menu detail}
+deactivate BE
+WEB --> CST : Tampil modal/halaman detail menu\n(deskripsi lengkap, harga, foto)
+CST -> WEB : Klik "Tambah ke Keranjang"\n→ lanjut UC-C03
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #996600
+skinparam ActivityBackgroundColor #FFF2CC
+skinparam ActivityDiamondBackgroundColor #FFE6CC
+
+title Activity Diagram — UC-C03: Kelola Keranjang\n(Customer)
+
+|Customer|
+start
+:Melihat item menu di halaman menu (UC-C02);
+:Klik "Tambah ke Keranjang"\npada item menu yang dipilih;
+
+|Sistem (Client-side)|
+:Tampilkan popup qty selector\n& kolom catatan (opsional);
+
+|Customer|
+:Atur jumlah (qty);
+:Tambahkan catatan khusus\n(misal: "tidak pakai es") (opsional);
+:Klik "Tambahkan";
+
+|Sistem (Client-side)|
+:Update cart state di Zustand store:\n- Tambah item jika belum ada\n- Tambah qty jika sudah ada;
+:Update badge counter keranjang;
+
+|Customer|
+if (Tambah item lain?) then (Ya)
+  :Kembali ke halaman menu;
+  stop
+else (Tidak)
+endif
+
+:Buka halaman Keranjang (CartPage);
+
+|Sistem (Client-side)|
+:Tampilkan isi keranjang:\n- Daftar item + qty + harga\n- Catatan per item\n- Subtotal, Pajak, Total;
+
+|Customer|
+if (Edit keranjang?) then (Ya)
+  if (Ubah qty?) then (Ya)
+    :Klik +/- pada item;
+    |Sistem (Client-side)|
+    :Update qty di cart state;
+    :Recalculate subtotal & total;
+  else (Hapus item)
+    :Klik ikon hapus;
+    |Sistem (Client-side)|
+    :Hapus item dari cart state;
+    :Recalculate total;
+  endif
+  |Customer|
+  if (Keranjang kosong setelah hapus?) then (Ya)
+    :Kembali ke halaman menu;
+    stop
+  else (Tidak)
+  endif
+else (Tidak)
+endif
+
+:Klik "Lanjut Checkout"\n→ lanjut ke UC-C04;
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #996600
+skinparam ParticipantBackgroundColor #FFF2CC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFE6CC
+
+title Sequence Diagram — UC-C03: Kelola Keranjang\n(Customer)
+
+actor "Customer" as CST
+participant "Customer Web\n(MenuPage)" as MNU
+participant "Customer Web\n(CartPage)" as CRT
+participant "Zustand\n(Cart Store)" as ZST
+
+note over ZST
+  Keranjang dikelola sepenuhnya
+  di client-side (Zustand state).
+  Tidak ada API call sampai checkout.
+end note
+
+== Tambah Item ke Keranjang ==
+CST -> MNU : Klik "Tambah ke Keranjang"\npada item menu
+MNU --> CST : Tampil popup qty + catatan
+CST -> MNU : Set qty, isi catatan → Klik "Tambahkan"
+MNU -> ZST : addToCart({menuId, menuName,\nprice, qty, notes})
+ZST -> ZST : Cek apakah item sudah ada\ndi cart state
+alt Item sudah ada
+  ZST -> ZST : Tambah qty item existing
+else Item baru
+  ZST -> ZST : Push item baru ke cart array
+end
+ZST --> MNU : Cart state updated
+MNU --> CST : Badge keranjang update (+N)
+
+== Buka Keranjang ==
+CST -> CRT : Buka halaman CartPage
+CRT -> ZST : Baca cart state
+ZST --> CRT : [{menuId, menuName,\nprice, qty, notes}]
+CRT -> CRT : Hitung subtotal per item\nHitung total dari settings\n(tax rate dari context)
+CRT --> CST : Tampil isi keranjang\n+ subtotal + pajak + total
+
+== Edit Qty ==
+CST -> CRT : Klik tombol + atau -\npada item
+CRT -> ZST : updateQty(menuId, newQty)
+ZST -> ZST : Update qty item di state
+ZST --> CRT : Cart state updated
+CRT -> CRT : Recalculate total
+CRT --> CST : Tampilan total diperbarui
+
+== Hapus Item ==
+CST -> CRT : Klik ikon hapus pada item
+CRT -> ZST : removeItem(menuId)
+ZST -> ZST : Filter out item dari cart array
+ZST --> CRT : Cart state updated
+CRT -> CRT : Recalculate total
+CRT --> CST : Item hilang dari tampilan
+
+== Lanjut Checkout ==
+CST -> CRT : Klik "Lanjut Checkout"
+CRT --> CST : Redirect ke halaman checkout\n(UC-C04: Checkout & Buat Pesanan)
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #996600
+skinparam ActivityBackgroundColor #FFF2CC
+skinparam ActivityDiamondBackgroundColor #FFE6CC
+
+title Activity Diagram — UC-C04: Checkout & Buat Pesanan\n(Customer)
+
+|Customer|
+start
+:Halaman Checkout terbuka\ndari CartPage (UC-C03);
+:Review ringkasan pesanan\n(item, qty, subtotal, pajak, total);
+:Isi nama pemesan;
+:Pilih metode pembayaran:\n- Cash\n- QRIS\n- Transfer Bank;
+:Klik "Pesan Sekarang";
+
+|Sistem (Backend)|
+:Terima POST /api/orders\n{orderSource:'qr_self_order',\norderType:'dine_in',\nsessionToken, customerName,\nitems:[{menuId, quantity, notes}]};
+:Validasi input (Zod);
+if (Valid?) then (Tidak)
+  :Return 400 error;
+  |Customer|
+  :Tampil pesan error validasi;
+  stop
+else (Ya)
+endif
+:Validasi QR session token\n(cari & cek isActive & expiresAt);
+if (Session valid?) then (Tidak)
+  :Return 400 "Invalid/expired session";
+  |Customer|
+  :Tampil error session;
+  stop
+else (Ya)
+endif
+:Fetch harga menu terkini dari DB\n(snapshot harga saat order dibuat);
+:Validasi ketersediaan semua item;
+if (Ada item tidak tersedia?) then (Ya)
+  :Return 400 "Items not available";
+  |Customer|
+  :Tampil error item tidak tersedia;
+  stop
+else (Tidak)
+endif
+:Ambil tax_enabled & tax_rate dari settings;
+:Hitung subtotal, taxAmount, totalAmount;
+:Prisma.$transaction:\n- INSERT INTO orders\n- INSERT INTO order_items (snapshot harga)\n- Kurangi stockCount jika ada;
+:Broadcast Socket.io "order:new"\nke room:kasir & room:kitchen;
+:Return 201 order baru\n{id, orderNumber, totalAmount, ...};
+
+|Customer|
+:Tampil konfirmasi:\n"Pesanan #XXX berhasil!";
+:Diarahkan ke halaman pembayaran\n→ lanjut ke UC-C05;
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #996600
+skinparam ParticipantBackgroundColor #FFF2CC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFE6CC
+
+title Sequence Diagram — UC-C04: Checkout & Buat Pesanan\n(Customer)
+
+actor "Customer" as CST
+participant "Customer Web\n(CheckoutPage)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Socket.io\nServer" as SOC
+participant "POS Web\n(Kasir/Dapur)" as POS
+database "PostgreSQL" as DB
+
+CST -> WEB : Review pesanan, isi nama\npilih metode bayar\nKlik "Pesan Sekarang"
+
+WEB -> BE : POST /api/orders\n{orderSource:'qr_self_order',\norderType:'dine_in',\nsessionToken: ...,\ncustomerName: ...,\nitems:[{menuId,qty,notes}]}
+activate BE
+
+BE -> BE : Zod validation
+
+BE -> DB : SELECT FROM qr_sessions\nWHERE session_token=?\n(validasi & ambil tableId)
+DB --> BE : session {tableId, isActive, expiresAt}
+alt Session tidak valid / expired
+  BE --> WEB : 400 "Invalid/expired QR session"
+  WEB --> CST : Tampil error
+else Valid
+  BE -> DB : SELECT FROM menus\nWHERE id IN [menuIds]
+  DB --> BE : [menu records + harga]
+  alt Menu tidak tersedia
+    BE --> WEB : 400 "Items not available"
+    WEB --> CST : Tampil error
+  else Semua tersedia
+    BE -> DB : SELECT FROM settings\nWHERE key IN ('tax_enabled','tax_rate')
+    DB --> BE : {tax_enabled, tax_rate}
+    BE -> BE : Hitung per item:\n  itemSubtotal = price * qty\nHitung total:\n  subtotal, taxAmount, totalAmount
+    BE -> DB : Prisma.$transaction:\n  INSERT INTO orders {\n    orderNumber, tableId,\n    qrSessionId, orderSource,\n    subtotal, taxAmount, totalAmount,\n    customerName, status:'pending'\n  }\n  INSERT INTO order_items [\n    {menuId, menuName(snapshot),\n    menuPrice(snapshot), qty, subtotal}\n  ]\n  UPDATE menus stockCount (jika ada)
+    DB --> BE : order + orderItems
+    BE -> SOC : SocketEmitter.newOrder(order)
+    SOC -> POS : emit 'order:new'\nke room:kasir & room:kitchen
+    POS --> POS : Notifikasi pesanan baru\nmuncul di antrian
+    BE --> WEB : 201 Created {\n  order:{id, orderNumber,\n  totalAmount, items, ...}\n}
+    deactivate BE
+    WEB -> WEB : Simpan orderId di state
+    WEB --> CST : Konfirmasi "Pesanan #XXX berhasil"\nArahkan ke halaman pembayaran\n(UC-C05)
+  end
+end
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #996600
+skinparam ActivityBackgroundColor #FFF2CC
+skinparam ActivityDiamondBackgroundColor #FFE6CC
+
+title Activity Diagram — UC-C05: Pembayaran Digital (Midtrans)\n(Customer)
+
+|Customer|
+start
+:Halaman pembayaran terbuka\nsetelah order dibuat (UC-C04);
+:Melihat total tagihan;
+:Memilih metode:\n- QRIS\n- Transfer Bank Virtual Account\n- E-Wallet;
+:Klik "Bayar Sekarang";
+
+|Sistem (Backend)|
+:Terima POST /api/payments/initiate\n{orderId, paymentMethod};
+:Ambil data order & items dari DB;
+if (Order valid & belum paid?) then (Tidak)
+  :Return error 404 / 400;
+  |Customer|
+  :Tampil pesan error;
+  stop
+else (Ya)
+endif
+:Buat midtransOrderId:\n= orderNumber + "-" + timestamp;
+:Susun item_details dari orderItems;
+if (taxAmount > 0?) then (Ya)
+  :Tambah line item "PPN 11%";
+else (Tidak)
+endif
+:Panggil Midtrans Snap API:\nsnap.createTransaction(details);
+if (API berhasil?) then (Ya)
+  :Dapat snapToken & paymentUrl;
+else (Error / dev mode)
+  :Gunakan mock token (dev);
+endif
+:UPSERT payments record\n{status:'pending', snapToken, paymentUrl};
+:Return {snapToken, paymentUrl};
+
+|Customer|
+:Buka Midtrans Snap popup\n(menggunakan snapToken);
+
+|Midtrans|
+:Tampilkan halaman pembayaran;
+
+|Customer|
+:Lakukan pembayaran\n(scan QRIS / transfer VA);
+
+|Midtrans|
+:Proses transaksi;
+:Kirim webhook ke backend;
+
+|Sistem (Backend)|
+:Terima POST /api/payments/webhook;
+:Validasi signature SHA512;
+if (Signature valid?) then (Tidak - prod)
+  :Return 400 tolak request;
+  stop
+else (Ya / dev)
+endif
+:Map transaction_status ke status internal;
+if (Status = "paid"?) then (Ya)
+  :UPDATE payment status='paid', paidAt=now();
+  :UPDATE order status='confirmed';
+  :Broadcast Socket.io:\n- payment:confirmed ke kasir\n- order:status_update ke customer;
+else (failed / expired)
+  :UPDATE payment status accordingly;
+endif
+
+|Customer|
+:Terima notifikasi realtime\n"Pembayaran berhasil!";
+:Diarahkan ke halaman\nstatus pesanan;
+stop
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #996600
+skinparam ParticipantBackgroundColor #FFF2CC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFE6CC
+
+title Sequence Diagram — UC-C05: Pembayaran Digital (Midtrans Snap)\n(Customer)
+
+actor "Customer" as CST
+participant "Customer Web\n(PaymentPage)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Midtrans\nSnap API" as MDT
+participant "Socket.io\nServer" as SOC
+participant "POS Web\n(Kasir)" as POS
+database "PostgreSQL" as DB
+
+== Inisiasi Pembayaran ==
+CST -> WEB : Pilih metode bayar\n(QRIS / Transfer)\nKlik "Bayar Sekarang"
+WEB -> BE : POST /api/payments/initiate\n{orderId, paymentMethod}
+activate BE
+BE -> DB : SELECT orders WHERE id=?\nINCLUDE orderItems, user
+DB --> BE : order detail
+alt Order tidak ada / sudah paid
+  BE --> WEB : 404 / 400 error
+  WEB --> CST : Tampil error
+else Order valid
+  BE -> BE : midtransOrderId =\norderNumber + "-" + Date.now()
+  BE -> BE : Susun item_details\n+ tambah PPN line item jika ada
+  BE -> MDT : snap.createTransaction({\n  transaction_details,\n  item_details,\n  customer_details,\n  callbacks:{finish:...}\n})
+  activate MDT
+  alt API sukses
+    MDT --> BE : {token: snapToken,\nredirect_url: paymentUrl}
+  else Error (dev mode)
+    MDT --> BE : Error
+    deactivate MDT
+    BE -> BE : Generate mock token\n(dev only)
+  end
+  BE -> DB : UPSERT payments {\n  orderId, paymentMethod,\n  status:'pending',\n  midtransOrderId,\n  snapToken, paymentUrl\n}
+  DB --> BE : payment record
+  BE --> WEB : 200 OK {snapToken, paymentUrl}
+  deactivate BE
+
+  WEB -> MDT : Buka Midtrans Snap popup\n(pakai snapToken)
+  activate MDT
+  MDT --> CST : Tampil halaman pembayaran Midtrans
+  CST -> MDT : Scan QRIS / transfer VA
+  MDT -> MDT : Proses transaksi
+end
+
+== Webhook Konfirmasi Midtrans ==
+MDT -> BE : POST /api/payments/webhook {\n  order_id, status_code,\n  gross_amount, signature_key,\n  transaction_status, payment_type\n}
+deactivate MDT
+activate BE
+BE -> BE : SHA512(\n  order_id+status_code+\n  gross_amount+serverKey\n)
+alt Signature mismatch (production)
+  BE --> MDT : 400 "Invalid signature"
+else Signature valid / dev mode
+  BE -> DB : SELECT payments\nWHERE midtrans_order_id=?
+  DB --> BE : payment + order
+  BE -> BE : Map status:\n  settlement → 'paid'\n  cancel/deny → 'failed'\n  expire → 'expired'
+  BE -> DB : UPDATE payments\nSET status=?, paidAt=now()\n(jika paid)
+  DB --> BE : OK
+  alt status = 'paid'
+    BE -> DB : UPDATE orders\nSET status='confirmed'
+    DB --> BE : OK
+    BE -> SOC : SocketEmitter.paymentConfirmed\n(orderId, tableId)
+    SOC -> POS : emit 'payment:confirmed'\nke room:kasir
+    BE -> SOC : SocketEmitter.orderStatusUpdate\n('confirmed', tableId)
+    SOC -> WEB : emit 'order:status_update'\nke room:table:{tableId}
+    WEB --> CST : Notifikasi realtime\n"Pembayaran berhasil!"
+    WEB --> CST : Redirect ke halaman\nstatus pesanan
+  end
+  BE --> MDT : 200 OK
+  deactivate BE
+end
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 10
+skinparam ClassBorderColor #336699
+skinparam ClassBackgroundColor #EEF4FF
+skinparam ClassHeaderBackgroundColor #336699
+skinparam ClassHeaderFontColor #FFFFFF
+skinparam ArrowColor #333333
+skinparam NoteBackgroundColor #FFFACD
+skinparam NoteBorderColor #999999
+skinparam PackageBorderColor #AAAAAA
+skinparam PackageBackgroundColor #F8F8F8
+
+title Class Diagram — Sistem POS & QR Self-Order Kopilivium
+
+' ===================== ENUMS =====================
+package "Enumerasi" {
+  enum UserRole {
+    admin
+    kasir
+    dapur
+  }
+  enum TableStatus {
+    available
+    occupied
+    reserved
+  }
+  enum OrderSource {
+    qr_self_order
+    pos_manual
+  }
+  enum OrderType {
+    dine_in
+    take_away
+  }
+  enum OrderStatus {
+    pending
+    confirmed
+    preparing
+    ready
+    completed
+    cancelled
+  }
+  enum PaymentMethod {
+    cash
+    qris
+    transfer
+    midtrans
+  }
+  enum PaymentStatus {
+    pending
+    paid
+    failed
+    expired
+    refunded
+  }
+}
+
+' ===================== DATA MODELS =====================
+package "Model Data (Prisma)" {
+
+  class User {
+    + id : String <<PK, UUID>>
+    + name : String
+    + email : String <<UNIQUE>>
+    + passwordHash : String
+    + role : UserRole
+    + isActive : Boolean
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class Table {
+    + id : String <<PK, UUID>>
+    + tableNumber : String <<UNIQUE>>
+    + capacity : Int
+    + status : TableStatus
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class QrSession {
+    + id : String <<PK, UUID>>
+    + tableId : String <<FK>>
+    + sessionToken : String <<UNIQUE>>
+    + qrCodeUrl : String?
+    + isActive : Boolean
+    + expiresAt : DateTime
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class MenuCategory {
+    + id : String <<PK, UUID>>
+    + name : String
+    + description : String?
+    + displayOrder : Int
+    + isActive : Boolean
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class Menu {
+    + id : String <<PK, UUID>>
+    + categoryId : String <<FK>>
+    + name : String
+    + description : String?
+    + price : Decimal
+    + imageUrl : String?
+    + isAvailable : Boolean
+    + stockCount : Int?
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class Order {
+    + id : String <<PK, UUID>>
+    + orderNumber : String <<UNIQUE>>
+    + tableId : String? <<FK>>
+    + qrSessionId : String? <<FK>>
+    + userId : String? <<FK>>
+    + orderSource : OrderSource
+    + orderType : OrderType
+    + status : OrderStatus
+    + subtotal : Decimal
+    + taxAmount : Decimal
+    + totalAmount : Decimal
+    + notes : String?
+    + customerName : String?
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class OrderItem {
+    + id : String <<PK, UUID>>
+    + orderId : String <<FK>>
+    + menuId : String <<FK>>
+    + menuName : String
+    + menuPrice : Decimal
+    + quantity : Int
+    + subtotal : Decimal
+    + notes : String?
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class Payment {
+    + id : String <<PK, UUID>>
+    + orderId : String <<FK, UNIQUE>>
+    + paymentMethod : PaymentMethod
+    + paymentChannel : String?
+    + status : PaymentStatus
+    + amount : Decimal
+    + midtransOrderId : String?
+    + midtransTransactionId : String?
+    + snapToken : String?
+    + paymentUrl : String?
+    + paidAt : DateTime?
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+
+  class Setting {
+    + id : String <<PK, UUID>>
+    + key : String <<UNIQUE>>
+    + value : String
+    + label : String
+    + createdAt : DateTime
+    + updatedAt : DateTime
+  }
+}
+
+' ===================== SERVICE CLASSES =====================
+package "Service Layer (Backend)" {
+
+  class AuthService {
+    + login(email: String, password: String) : Promise<{token, user}>
+    + getProfile(userId: String) : Promise<User>
+  }
+
+  class UsersService {
+    - SALT_ROUNDS : Int = 12
+    + findAll() : Promise<User[]>
+    + findById(id: String) : Promise<User>
+    + create(dto: CreateUserDto) : Promise<User>
+    + update(id: String, dto: UpdateUserDto) : Promise<User>
+    + delete(id: String) : Promise<User>
+  }
+
+  class TablesService {
+    + findAll() : Promise<Table[]>
+    + findById(id: String) : Promise<Table>
+    + create(dto: CreateTableDto) : Promise<Table>
+    + update(id: String, dto: UpdateTableDto) : Promise<Table>
+    + delete(id: String) : Promise<Table>
+    + generateQrSession(tableId: String) : Promise<{session, qrUrl}>
+    + generateAllQrSessions() : Promise<Result[]>
+    + getActiveSession(tableId: String) : Promise<QrSession>
+  }
+
+  class QrSessionsService {
+    + validateToken(token: String) : Promise<{sessionId, table, expiresAt}>
+    + closeSession(token: String) : Promise<{message}>
+  }
+
+  class MenuCategoriesService {
+    + findAll(onlyActive: Boolean) : Promise<MenuCategory[]>
+    + findById(id: String) : Promise<MenuCategory>
+    + create(dto: CreateMenuCategoryDto) : Promise<MenuCategory>
+    + update(id: String, dto: UpdateMenuCategoryDto) : Promise<MenuCategory>
+    + delete(id: String) : Promise<MenuCategory>
+  }
+
+  class MenusService {
+    + findAll(onlyAvailable: Boolean) : Promise<Menu[]>
+    + findById(id: String) : Promise<Menu>
+    + create(dto: CreateMenuDto, imageUrl?: String) : Promise<Menu>
+    + update(id: String, dto: UpdateMenuDto, imageUrl?: String) : Promise<Menu>
+    + delete(id: String) : Promise<Menu>
+  }
+
+  class OrdersService {
+    - getTaxEnabled() : Promise<Boolean>
+    - getTaxRate() : Promise<Number>
+    + create(dto: CreateOrderDto, userId?: String) : Promise<Order>
+    + findAll(filters: OrderFilters) : Promise<{orders, total}>
+    + findById(id: String) : Promise<Order>
+    + updateStatus(id: String, dto: UpdateOrderStatusDto) : Promise<Order>
+    + getQueue() : Promise<Order[]>
+  }
+
+  class PaymentsService {
+    - snap : MidtransClient.Snap
+    + initiatePayment(dto: InitiatePaymentDto) : Promise<{payment, snapToken, paymentUrl}>
+    + handleWebhook(body: WebhookBody) : Promise<{message}>
+    + confirmCash(dto: CashConfirmDto) : Promise<{payment, change}>
+  }
+
+  class ReportsService {
+    - getDateRange(filter: DateRangeFilter) : {start, end}
+    + getSalesReport(filter: DateRangeFilter) : Promise<SalesReport>
+    + getTopMenus(filter: DateRangeFilter) : Promise<TopMenu[]>
+    + getByChannel(filter: DateRangeFilter) : Promise<ChannelReport>
+  }
+
+  class SettingsService {
+    + findAll() : Promise<Setting[]>
+    + get(key: String) : Promise<Setting>
+    + upsert(key: String, value: String, label: String) : Promise<Setting>
+    + updateMany(settings: SettingDto[]) : Promise<Setting[]>
+  }
+
+  class SocketEmitter <<static>> {
+    {static} + newOrder(order: Object) : void
+    {static} + orderStatusUpdate(orderId: String, status: String, tableId?: String) : void
+    {static} + paymentConfirmed(orderId: String, tableId?: String) : void
+    {static} + kitchenOrderReady(orderId: String) : void
+  }
+}
+
+' ===================== RELASI MODEL =====================
+Table          "1" --> "0..*" QrSession    : has
+Table          "1" --> "0..*" Order        : has
+QrSession      "1" --> "0..*" Order        : linked to
+User           "1" --> "0..*" Order        : creates (kasir)
+MenuCategory   "1" --> "1..*" Menu         : contains
+Order          "1" --> "1..*" OrderItem    : consists of
+Menu           "1" --> "0..*" OrderItem    : referenced in
+Order          "1" --> "0..1" Payment      : paid by
+
+' ===================== RELASI SERVICE → MODEL =====================
+AuthService          ..> User              : uses
+UsersService         ..> User              : manages
+TablesService        ..> Table             : manages
+TablesService        ..> QrSession         : manages
+QrSessionsService    ..> QrSession         : validates/closes
+MenuCategoriesService ..> MenuCategory     : manages
+MenusService         ..> Menu              : manages
+OrdersService        ..> Order             : manages
+OrdersService        ..> OrderItem         : manages
+OrdersService        ..> SocketEmitter     : uses
+PaymentsService      ..> Payment           : manages
+PaymentsService      ..> SocketEmitter     : uses
+ReportsService       ..> Order             : reads
+ReportsService       ..> OrderItem         : reads
+SettingsService      ..> Setting           : manages
+
+' ===================== ENUM RELASI =====================
+User       --> UserRole
+Table      --> TableStatus
+Order      --> OrderSource
+Order      --> OrderType
+Order      --> OrderStatus
+Payment    --> PaymentMethod
+Payment    --> PaymentStatus
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 10
+skinparam EntityBorderColor #336699
+skinparam EntityBackgroundColor #EEF4FF
+skinparam EntityHeaderBackgroundColor #336699
+skinparam EntityHeaderFontColor #FFFFFF
+skinparam ArrowColor #CC3333
+skinparam NoteBackgroundColor #FFFACD
+skinparam NoteBorderColor #999999
+
+title Entity Relationship Diagram (ERD)\nSistem POS & QR Self-Order — Kopilivium
+
+entity "users" as USR {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * name : VARCHAR(255)
+  * email : VARCHAR(255) <<UNIQUE>>
+  * password_hash : VARCHAR(255)
+  * role : ENUM(admin,kasir,dapur)
+  * is_active : BOOLEAN = true
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "tables" as TBL {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * table_number : VARCHAR(50) <<UNIQUE>>
+  * capacity : INT = 4
+  * status : ENUM(available,occupied,reserved)
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "qr_sessions" as QRS {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * table_id : VARCHAR(36) <<FK→tables.id>>
+  * session_token : VARCHAR(255) <<UNIQUE>>
+  o qr_code_url : TEXT
+  * is_active : BOOLEAN = true
+  * expires_at : TIMESTAMP
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "menu_categories" as MCA {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * name : VARCHAR(255)
+  o description : TEXT
+  * display_order : INT = 0
+  * is_active : BOOLEAN = true
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "menus" as MNU {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * category_id : VARCHAR(36) <<FK→menu_categories.id>>
+  * name : VARCHAR(255)
+  o description : TEXT
+  * price : DECIMAL(10,2)
+  o image_url : TEXT
+  * is_available : BOOLEAN = true
+  o stock_count : INT
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "orders" as ORD {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * order_number : VARCHAR(50) <<UNIQUE>>
+  o table_id : VARCHAR(36) <<FK→tables.id>>
+  o qr_session_id : VARCHAR(36) <<FK→qr_sessions.id>>
+  o user_id : VARCHAR(36) <<FK→users.id>>
+  * order_source : ENUM(qr_self_order,pos_manual)
+  * order_type : ENUM(dine_in,take_away)
+  * status : ENUM(pending,confirmed,preparing,\n              ready,completed,cancelled)
+  * subtotal : DECIMAL(10,2)
+  * tax_amount : DECIMAL(10,2) = 0
+  * total_amount : DECIMAL(10,2)
+  o notes : TEXT
+  o customer_name : VARCHAR(255)
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "order_items" as ORI {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * order_id : VARCHAR(36) <<FK→orders.id>>
+  * menu_id : VARCHAR(36) <<FK→menus.id>>
+  * menu_name : VARCHAR(255)
+  * menu_price : DECIMAL(10,2)
+  * quantity : INT
+  * subtotal : DECIMAL(10,2)
+  o notes : TEXT
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "payments" as PAY {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * order_id : VARCHAR(36) <<FK→orders.id, UNIQUE>>
+  * payment_method : ENUM(cash,qris,transfer,midtrans)
+  o payment_channel : VARCHAR(100)
+  * status : ENUM(pending,paid,failed,expired,refunded)
+  * amount : DECIMAL(10,2)
+  o midtrans_order_id : VARCHAR(255)
+  o midtrans_transaction_id : VARCHAR(255)
+  o snap_token : TEXT
+  o payment_url : TEXT
+  o paid_at : TIMESTAMP
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "settings" as SET {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * key : VARCHAR(100) <<UNIQUE>>
+  * value : TEXT
+  * label : VARCHAR(255)
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+' ===================== RELASI =====================
+TBL ||--o{ QRS : "1 meja memiliki\nbanyak QR session"
+TBL ||--o{ ORD : "1 meja memiliki\nbanyak pesanan"
+QRS ||--o{ ORD : "1 sesi QR menghasilkan\nbanyak pesanan"
+USR ||--o{ ORD : "1 kasir membuat\nbanyak pesanan (nullable)"
+MCA ||--o{ MNU : "1 kategori memiliki\nbanyak menu"
+ORD ||--|{ ORI : "1 pesanan berisi\n≥1 item (CASCADE DELETE)"
+MNU ||--o{ ORI : "1 menu direferensikan\ndi banyak item pesanan"
+ORD ||--o| PAY : "1 pesanan memiliki\n1 pembayaran (UNIQUE)"
+
+note bottom of ORI
+  menu_name & menu_price = SNAPSHOT
+  Harga & nama saat order dibuat.
+  Perubahan menu tidak mengubah
+  data historis order.
+end note
+
+note right of QRS
+  qr_code_url = base64 PNG data URI.
+  URL di-encode dalam QR:
+  {CUSTOMER_APP_URL}/menu
+    ?token={session_token}
+  expires_at = +1 tahun (permanen
+  hingga di-rotate manual).
+end note
+
+note right of ORD
+  user_id = NULL → QR self-order
+  user_id = kasir_id → POS manual
+  table_id = NULL → take-away
+  qr_session_id = NULL → POS manual
+end note
+
+newpage
+
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 9
+skinparam ClassBorderColor #336699
+skinparam ClassBackgroundColor #F0F4FF
+skinparam ClassHeaderBackgroundColor #336699
+skinparam ClassHeaderFontColor #FFFFFF
+skinparam ArrowColor #CC3333
+skinparam ArrowThickness 1.5
+
+title Logical Record Structure (LRS)\nSistem POS & QR Self-Order — Kopilivium
+
+class "users" as T_USR << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  name : VARCHAR(255) NOT NULL
+  email : VARCHAR(255) NOT NULL UNIQUE
+  password_hash : VARCHAR(255) NOT NULL
+  role : ENUM('admin','kasir','dapur') NOT NULL DEFAULT 'kasir'
+  is_active : BOOLEAN NOT NULL DEFAULT TRUE
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "tables" as T_TBL << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  table_number : VARCHAR(50) NOT NULL UNIQUE
+  capacity : INT NOT NULL DEFAULT 4
+  status : ENUM('available','occupied','reserved') NOT NULL DEFAULT 'available'
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "qr_sessions" as T_QRS << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  *table_id : VARCHAR(36) NOT NULL FK → tables.id ON DELETE CASCADE
+  session_token : VARCHAR(255) NOT NULL UNIQUE
+  qr_code_url : TEXT NULL
+  is_active : BOOLEAN NOT NULL DEFAULT TRUE
+  expires_at : TIMESTAMP NOT NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "menu_categories" as T_MCA << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  name : VARCHAR(255) NOT NULL
+  description : TEXT NULL
+  display_order : INT NOT NULL DEFAULT 0
+  is_active : BOOLEAN NOT NULL DEFAULT TRUE
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "menus" as T_MNU << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  *category_id : VARCHAR(36) NOT NULL FK → menu_categories.id
+  name : VARCHAR(255) NOT NULL
+  description : TEXT NULL
+  price : DECIMAL(10,2) NOT NULL
+  image_url : TEXT NULL
+  is_available : BOOLEAN NOT NULL DEFAULT TRUE
+  stock_count : INT NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "orders" as T_ORD << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  order_number : VARCHAR(50) NOT NULL UNIQUE
+  #table_id : VARCHAR(36) NULL FK → tables.id
+  #qr_session_id : VARCHAR(36) NULL FK → qr_sessions.id
+  #user_id : VARCHAR(36) NULL FK → users.id
+  order_source : ENUM('qr_self_order','pos_manual') NOT NULL
+  order_type : ENUM('dine_in','take_away') NOT NULL
+  status : ENUM('pending','confirmed','preparing',\n             'ready','completed','cancelled') NOT NULL DEFAULT 'pending'
+  subtotal : DECIMAL(10,2) NOT NULL
+  tax_amount : DECIMAL(10,2) NOT NULL DEFAULT 0
+  total_amount : DECIMAL(10,2) NOT NULL
+  notes : TEXT NULL
+  customer_name : VARCHAR(255) NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "order_items" as T_ORI << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  *order_id : VARCHAR(36) NOT NULL FK → orders.id ON DELETE CASCADE
+  *menu_id : VARCHAR(36) NOT NULL FK → menus.id
+  menu_name : VARCHAR(255) NOT NULL
+  menu_price : DECIMAL(10,2) NOT NULL
+  quantity : INT NOT NULL
+  subtotal : DECIMAL(10,2) NOT NULL
+  notes : TEXT NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "payments" as T_PAY << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  *order_id : VARCHAR(36) NOT NULL FK → orders.id UNIQUE ON DELETE CASCADE
+  payment_method : ENUM('cash','qris','transfer','midtrans') NOT NULL
+  payment_channel : VARCHAR(100) NULL
+  status : ENUM('pending','paid','failed','expired','refunded') NOT NULL DEFAULT 'pending'
+  amount : DECIMAL(10,2) NOT NULL
+  midtrans_order_id : VARCHAR(255) NULL
+  midtrans_transaction_id : VARCHAR(255) NULL
+  snap_token : TEXT NULL
+  payment_url : TEXT NULL
+  paid_at : TIMESTAMP NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+class "settings" as T_SET << (T,#EEF4FF) >> {
+  <u>id</u> : VARCHAR(36) PK
+  ..
+  key : VARCHAR(100) NOT NULL UNIQUE
+  value : TEXT NOT NULL
+  label : VARCHAR(255) NOT NULL
+  created_at : TIMESTAMP NOT NULL DEFAULT now()
+  updated_at : TIMESTAMP NOT NULL
+}
+
+' ===================== RELASI (dengan kardinalitas) =====================
+T_TBL "1" --o{ T_QRS : "table_id"
+T_TBL "1" --o{ T_ORD : "table_id (nullable)"
+T_QRS "1" --o{ T_ORD : "qr_session_id (nullable)"
+T_USR "1" --o{ T_ORD : "user_id (nullable)"
+T_MCA "1" --o{ T_MNU : "category_id"
+T_ORD "1" --{ T_ORI : "order_id (CASCADE DELETE)"
+T_MNU "1" --o{ T_ORI : "menu_id"
+T_ORD "1" --o| T_PAY : "order_id (UNIQUE, CASCADE DELETE)"
+
+@enduml

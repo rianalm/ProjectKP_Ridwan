@@ -1,0 +1,65 @@
+@startuml 41_Activity_UCC03_Kelola_Keranjang
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #996600
+skinparam ActivityBackgroundColor #FFF2CC
+skinparam ActivityDiamondBackgroundColor #FFE6CC
+
+title Activity Diagram — UC-C03: Kelola Keranjang\n(Customer)
+
+|Customer|
+start
+:Melihat item menu di halaman menu (UC-C02);
+:Klik "Tambah ke Keranjang"\npada item menu yang dipilih;
+
+|Sistem (Client-side)|
+:Tampilkan popup qty selector\n& kolom catatan (opsional);
+
+|Customer|
+:Atur jumlah (qty);
+:Tambahkan catatan khusus\n(misal: "tidak pakai es") (opsional);
+:Klik "Tambahkan";
+
+|Sistem (Client-side)|
+:Update cart state di Zustand store:\n- Tambah item jika belum ada\n- Tambah qty jika sudah ada;
+:Update badge counter keranjang;
+
+|Customer|
+if (Tambah item lain?) then (Ya)
+  :Kembali ke halaman menu;
+  stop
+else (Tidak)
+endif
+
+:Buka halaman Keranjang (CartPage);
+
+|Sistem (Client-side)|
+:Tampilkan isi keranjang:\n- Daftar item + qty + harga\n- Catatan per item\n- Subtotal, Pajak, Total;
+
+|Customer|
+if (Edit keranjang?) then (Ya)
+  if (Ubah qty?) then (Ya)
+    :Klik +/- pada item;
+    |Sistem (Client-side)|
+    :Update qty di cart state;
+    :Recalculate subtotal & total;
+  else (Hapus item)
+    :Klik ikon hapus;
+    |Sistem (Client-side)|
+    :Hapus item dari cart state;
+    :Recalculate total;
+  endif
+  |Customer|
+  if (Keranjang kosong setelah hapus?) then (Ya)
+    :Kembali ke halaman menu;
+    stop
+  else (Tidak)
+  endif
+else (Tidak)
+endif
+
+:Klik "Lanjut Checkout"\n→ lanjut ke UC-C04;
+stop
+@enduml

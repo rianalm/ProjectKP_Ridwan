@@ -1,0 +1,74 @@
+@startuml 06_Sequence_UCA01_Kelola_User
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A01: Kelola User\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Lihat Daftar User ==
+ADM -> WEB : Buka "Manajemen User"
+WEB -> BE : GET /api/users\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK {userId, role:'admin'}
+BE -> DB : SELECT id,name,email,role,is_active\nFROM users ORDER BY created_at DESC
+DB --> BE : [user records]
+BE --> WEB : 200 OK [{user}]
+deactivate BE
+WEB --> ADM : Tampilkan tabel user
+
+== Tambah User ==
+ADM -> WEB : Klik "Tambah" → isi form\n{name, email, password, role}
+WEB -> BE : POST /api/users\n{name, email, password, role}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+BE -> BE : bcrypt.hash(password, 12)
+BE -> DB : INSERT INTO users
+DB --> BE : user baru
+BE --> WEB : 201 Created {user}
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Edit User ==
+ADM -> WEB : Klik Edit → ubah data → Simpan
+WEB -> BE : PUT /api/users/:id {name, role, isActive}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+alt Ada perubahan password
+  BE -> BE : bcrypt.hash(newPwd, 12)
+end
+BE -> DB : UPDATE users SET ... WHERE id=?
+DB --> BE : user terbaru
+BE --> WEB : 200 OK {user}
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Nonaktifkan User ==
+ADM -> WEB : Klik "Nonaktifkan" → Konfirmasi
+WEB -> BE : DELETE /api/users/:id
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : UPDATE users SET is_active=false\nWHERE id=?
+DB --> BE : OK
+BE --> WEB : 200 OK
+deactivate BE
+WEB --> ADM : Notifikasi "User dinonaktifkan"
+@enduml

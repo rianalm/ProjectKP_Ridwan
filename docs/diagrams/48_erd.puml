@@ -1,0 +1,168 @@
+@startuml 48_ERD
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 10
+skinparam EntityBorderColor #336699
+skinparam EntityBackgroundColor #EEF4FF
+skinparam EntityHeaderBackgroundColor #336699
+skinparam EntityHeaderFontColor #FFFFFF
+skinparam ArrowColor #CC3333
+skinparam NoteBackgroundColor #FFFACD
+skinparam NoteBorderColor #999999
+
+title Entity Relationship Diagram (ERD)\nSistem POS & QR Self-Order — Kopilivium
+
+entity "users" as USR {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * name : VARCHAR(255)
+  * email : VARCHAR(255) <<UNIQUE>>
+  * password_hash : VARCHAR(255)
+  * role : ENUM(admin,kasir,dapur)
+  * is_active : BOOLEAN = true
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "tables" as TBL {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * table_number : VARCHAR(50) <<UNIQUE>>
+  * capacity : INT = 4
+  * status : ENUM(available,occupied,reserved)
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "qr_sessions" as QRS {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * table_id : VARCHAR(36) <<FK→tables.id>>
+  * session_token : VARCHAR(255) <<UNIQUE>>
+  o qr_code_url : TEXT
+  * is_active : BOOLEAN = true
+  * expires_at : TIMESTAMP
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "menu_categories" as MCA {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * name : VARCHAR(255)
+  o description : TEXT
+  * display_order : INT = 0
+  * is_active : BOOLEAN = true
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "menus" as MNU {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * category_id : VARCHAR(36) <<FK→menu_categories.id>>
+  * name : VARCHAR(255)
+  o description : TEXT
+  * price : DECIMAL(10,2)
+  o image_url : TEXT
+  * is_available : BOOLEAN = true
+  o stock_count : INT
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "orders" as ORD {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * order_number : VARCHAR(50) <<UNIQUE>>
+  o table_id : VARCHAR(36) <<FK→tables.id>>
+  o qr_session_id : VARCHAR(36) <<FK→qr_sessions.id>>
+  o user_id : VARCHAR(36) <<FK→users.id>>
+  * order_source : ENUM(qr_self_order,pos_manual)
+  * order_type : ENUM(dine_in,take_away)
+  * status : ENUM(pending,confirmed,preparing,\n              ready,completed,cancelled)
+  * subtotal : DECIMAL(10,2)
+  * tax_amount : DECIMAL(10,2) = 0
+  * total_amount : DECIMAL(10,2)
+  o notes : TEXT
+  o customer_name : VARCHAR(255)
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "order_items" as ORI {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * order_id : VARCHAR(36) <<FK→orders.id>>
+  * menu_id : VARCHAR(36) <<FK→menus.id>>
+  * menu_name : VARCHAR(255)
+  * menu_price : DECIMAL(10,2)
+  * quantity : INT
+  * subtotal : DECIMAL(10,2)
+  o notes : TEXT
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "payments" as PAY {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * order_id : VARCHAR(36) <<FK→orders.id, UNIQUE>>
+  * payment_method : ENUM(cash,qris,transfer,midtrans)
+  o payment_channel : VARCHAR(100)
+  * status : ENUM(pending,paid,failed,expired,refunded)
+  * amount : DECIMAL(10,2)
+  o midtrans_order_id : VARCHAR(255)
+  o midtrans_transaction_id : VARCHAR(255)
+  o snap_token : TEXT
+  o payment_url : TEXT
+  o paid_at : TIMESTAMP
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "settings" as SET {
+  * **id** : VARCHAR(36) <<PK>>
+  --
+  * key : VARCHAR(100) <<UNIQUE>>
+  * value : TEXT
+  * label : VARCHAR(255)
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+' ===================== RELASI =====================
+TBL ||--o{ QRS : "1 meja memiliki\nbanyak QR session"
+TBL ||--o{ ORD : "1 meja memiliki\nbanyak pesanan"
+QRS ||--o{ ORD : "1 sesi QR menghasilkan\nbanyak pesanan"
+USR ||--o{ ORD : "1 kasir membuat\nbanyak pesanan (nullable)"
+MCA ||--o{ MNU : "1 kategori memiliki\nbanyak menu"
+ORD ||--|{ ORI : "1 pesanan berisi\n≥1 item (CASCADE DELETE)"
+MNU ||--o{ ORI : "1 menu direferensikan\ndi banyak item pesanan"
+ORD ||--o| PAY : "1 pesanan memiliki\n1 pembayaran (UNIQUE)"
+
+note bottom of ORI
+  menu_name & menu_price = SNAPSHOT
+  Harga & nama saat order dibuat.
+  Perubahan menu tidak mengubah
+  data historis order.
+end note
+
+note right of QRS
+  qr_code_url = base64 PNG data URI.
+  URL di-encode dalam QR:
+  {CUSTOMER_APP_URL}/menu
+    ?token={session_token}
+  expires_at = +1 tahun (permanen
+  hingga di-rotate manual).
+end note
+
+note right of ORD
+  user_id = NULL → QR self-order
+  user_id = kasir_id → POS manual
+  table_id = NULL → take-away
+  qr_session_id = NULL → POS manual
+end note
+
+@enduml

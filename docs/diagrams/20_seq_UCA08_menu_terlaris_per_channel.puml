@@ -1,0 +1,45 @@
+@startuml 20_Sequence_UCA08_Menu_Terlaris_Per_Channel
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A08: Menu Terlaris & Laporan Per Channel\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React + Recharts)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Menu Terlaris ==
+ADM -> WEB : Klik "Menu Terlaris"\nSet rentang tanggal
+WEB -> BE : GET /api/reports/top-menus\n?startDate=...&endDate=...&limit=10
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : SELECT order_items\nGROUP BY menu_id, menu_name\nSUM(quantity, subtotal)\nWHERE order.status='completed'\nORDER BY SUM(qty) DESC LIMIT 10
+DB --> BE : [{menuId, menuName,\ntotalQty, totalRevenue}]
+BE --> WEB : 200 OK [top menus]
+deactivate BE
+WEB --> ADM : Tampilkan tabel menu terlaris
+
+== Laporan Per Channel ==
+ADM -> WEB : Klik "Per Channel"
+WEB -> BE : GET /api/reports/by-channel\n?startDate=...&endDate=...
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : AGGREGATE orders GROUP BY order_source:\n  COUNT(*) & SUM(total_amount)\n  WHERE status='completed'
+DB --> BE : {qr_self_order:{orders,revenue},\npos_manual:{orders,revenue}}
+BE --> WEB : 200 OK {byChannel}
+deactivate BE
+WEB -> WEB : Render Recharts PieChart/BarChart
+WEB --> ADM : Tampil perbandingan\nQR Self-Order vs POS Manual
+@enduml

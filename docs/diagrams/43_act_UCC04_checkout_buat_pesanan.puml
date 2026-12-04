@@ -1,0 +1,57 @@
+@startuml 43_Activity_UCC04_Checkout_Buat_Pesanan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #996600
+skinparam ActivityBackgroundColor #FFF2CC
+skinparam ActivityDiamondBackgroundColor #FFE6CC
+
+title Activity Diagram — UC-C04: Checkout & Buat Pesanan\n(Customer)
+
+|Customer|
+start
+:Halaman Checkout terbuka\ndari CartPage (UC-C03);
+:Review ringkasan pesanan\n(item, qty, subtotal, pajak, total);
+:Isi nama pemesan;
+:Pilih metode pembayaran:\n- Cash\n- QRIS\n- Transfer Bank;
+:Klik "Pesan Sekarang";
+
+|Sistem (Backend)|
+:Terima POST /api/orders\n{orderSource:'qr_self_order',\norderType:'dine_in',\nsessionToken, customerName,\nitems:[{menuId, quantity, notes}]};
+:Validasi input (Zod);
+if (Valid?) then (Tidak)
+  :Return 400 error;
+  |Customer|
+  :Tampil pesan error validasi;
+  stop
+else (Ya)
+endif
+:Validasi QR session token\n(cari & cek isActive & expiresAt);
+if (Session valid?) then (Tidak)
+  :Return 400 "Invalid/expired session";
+  |Customer|
+  :Tampil error session;
+  stop
+else (Ya)
+endif
+:Fetch harga menu terkini dari DB\n(snapshot harga saat order dibuat);
+:Validasi ketersediaan semua item;
+if (Ada item tidak tersedia?) then (Ya)
+  :Return 400 "Items not available";
+  |Customer|
+  :Tampil error item tidak tersedia;
+  stop
+else (Tidak)
+endif
+:Ambil tax_enabled & tax_rate dari settings;
+:Hitung subtotal, taxAmount, totalAmount;
+:Prisma.$transaction:\n- INSERT INTO orders\n- INSERT INTO order_items (snapshot harga)\n- Kurangi stockCount jika ada;
+:Broadcast Socket.io "order:new"\nke room:kasir & room:kitchen;
+:Return 201 order baru\n{id, orderNumber, totalAmount, ...};
+
+|Customer|
+:Tampil konfirmasi:\n"Pesanan #XXX berhasil!";
+:Diarahkan ke halaman pembayaran\n→ lanjut ke UC-C05;
+stop
+@enduml

@@ -1,0 +1,62 @@
+@startuml 27_Activity_UCAK04_Update_Status_Pesanan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #007700
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-AK04: Update Status Pesanan\n(Admin / Kasir)
+
+note right
+  Alur status yang diizinkan:
+  pending → confirmed / cancelled
+  confirmed → preparing / cancelled
+  preparing → ready
+  ready → completed
+end note
+
+|Admin / Kasir|
+start
+:Buka "Antrian Pesanan" di POS Web;
+:Pilih pesanan dari antrian;
+:Klik tombol perubahan status\n(Konfirmasi / Batalkan / Selesai);
+
+|Sistem|
+:Terima PATCH /api/orders/:id/status\n{status: target};
+:Cari order di database;
+if (Order ada?) then (Tidak)
+  :Return 404;
+  |Admin / Kasir|
+  :Tampil error;
+  stop
+else (Ya)
+endif
+:Cek transisi status (ORDER_STATUS_FLOW);
+if (Transisi valid?) then (Tidak)
+  :Return 400\n"Cannot transition from X to Y";
+  |Admin / Kasir|
+  :Tampil pesan error transisi;
+  stop
+else (Ya)
+endif
+:UPDATE orders SET status = target\nWHERE id = ?;
+:Broadcast Socket.io:\n- order:status_update ke room:kasir\n- order:status_update ke room:table:{tableId};
+
+if (Status baru = "ready"?) then (Ya)
+  :Broadcast kitchen:order_ready\nke room:kasir;
+  |Admin / Kasir|
+  :Menerima notifikasi\n"Pesanan siap diantar";
+else (Tidak)
+endif
+
+:Return 200 order terbaru;
+
+|Admin / Kasir|
+:Status berubah di tampilan antrian;
+
+|Customer Web|
+:Menerima notifikasi realtime\nperubahan status pesanan;
+stop
+@enduml

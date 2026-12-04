@@ -1,0 +1,60 @@
+@startuml 24_Sequence_UCAK02_Lihat_Meja
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #007700
+skinparam ParticipantBackgroundColor #D5E8D4
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-AK02: Lihat Daftar & Detail Meja\n(Admin / Kasir)
+
+actor "Admin/Kasir" as STF
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Lihat Daftar Meja ==
+STF -> WEB : Buka "Manajemen Meja"
+WEB -> BE : GET /api/tables\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()
+AUTH --> BE : OK (semua role staff)
+BE -> DB : SELECT * FROM tables\nORDER BY table_number
+DB --> BE : [table records]
+BE --> WEB : 200 OK [tables]
+deactivate BE
+WEB --> STF : Tampil daftar meja + status badge
+
+== Lihat Detail & QR Session Aktif ==
+STF -> WEB : Klik meja tertentu
+WEB -> BE : GET /api/tables/:id/active-session
+activate BE
+BE -> AUTH : authenticate()
+AUTH --> BE : OK
+BE -> DB : SELECT FROM qr_sessions\nWHERE table_id=? AND is_active=true\nORDER BY created_at DESC LIMIT 1
+DB --> BE : QrSession / null
+BE --> WEB : 200 OK {session / null}
+deactivate BE
+WEB --> STF : Tampil detail meja &\npreview QR Code (jika ada sesi aktif)
+
+== Tutup QR Session ==
+STF -> WEB : Klik "Tutup Sesi"
+WEB -> BE : POST /api/qr-sessions/:token/close\nAuthorization: Bearer {token}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir')
+AUTH --> BE : OK
+BE -> DB : SELECT FROM qr_sessions\nWHERE session_token = ?
+DB --> BE : session record
+BE -> DB : UPDATE qr_sessions\nSET is_active=false WHERE id=?
+DB --> BE : OK
+BE -> DB : UPDATE tables\nSET status='available' WHERE id=?
+DB --> BE : OK
+BE --> WEB : 200 OK {message:"Session closed"}
+deactivate BE
+WEB --> STF : Notifikasi "Sesi ditutup"\nStatus meja → available
+@enduml

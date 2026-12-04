@@ -1,0 +1,55 @@
+@startuml 16_Sequence_UCA06_Kelola_Pengaturan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A06: Kelola Pengaturan Sistem\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Lihat Pengaturan ==
+ADM -> WEB : Buka menu "Pengaturan"
+WEB -> BE : GET /api/settings
+activate BE
+BE -> DB : SELECT * FROM settings ORDER BY key
+DB --> BE : [{key, value, label}]
+BE --> WEB : 200 OK [settings]
+deactivate BE
+WEB --> ADM : Tampilkan form pengaturan
+
+== Simpan Pengaturan ==
+ADM -> WEB : Ubah nilai → Klik "Simpan"
+WEB -> BE : PUT /api/settings\n[{key, value, label}, ...]
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Validasi input array
+BE -> DB : Prisma.$transaction:\n  untuk setiap setting →\n  UPSERT (update/insert by key)
+note right
+  Contoh key:
+  "restaurant_name"
+  "tax_enabled" = "true"
+  "tax_rate" = "0.11"
+end note
+DB --> BE : [updated settings]
+BE --> WEB : 200 OK {message, settings}
+deactivate BE
+WEB --> ADM : Notifikasi "Pengaturan disimpan"
+note over WEB, BE
+  Pengaturan langsung berlaku:
+  OrdersService.create() membaca
+  tax_enabled & tax_rate dari DB
+  di setiap pembuatan order baru.
+end note
+@enduml

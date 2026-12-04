@@ -1,0 +1,65 @@
+@startuml 04_Sequence_UC00_Login_Logout
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #336699
+skinparam ParticipantBackgroundColor #DAE8FC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-00: Login & Logout\n(Admin / Kasir / Dapur)
+
+actor "Pengguna\n(Admin/Kasir/Dapur)" as USR
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+database "PostgreSQL" as DB
+
+== Login ==
+USR -> WEB : Buka halaman Login
+WEB --> USR : Tampilkan form (email, password)
+USR -> WEB : Input kredensial → Klik "Login"
+WEB -> BE : POST /api/auth/login\n{email, password}
+activate BE
+BE -> BE : Validasi input (Zod)
+alt Input tidak valid
+  BE --> WEB : 400 {errors}
+  WEB --> USR : Tampil error validasi
+else Input valid
+  BE -> DB : SELECT * FROM users WHERE email = ?
+  DB --> BE : User record / null
+  alt User tidak ada
+    BE --> WEB : 401 "Invalid credentials"
+    WEB --> USR : "Email atau password salah"
+  else User ada
+    BE -> BE : Cek isActive
+    alt isActive = false
+      BE --> WEB : 401 "Akun dinonaktifkan"
+      WEB --> USR : Tampil pesan nonaktif
+    else isActive = true
+      BE -> BE : bcrypt.compare(password, hash)
+      alt Password salah
+        BE --> WEB : 401 "Invalid credentials"
+        WEB --> USR : "Email atau password salah"
+      else Password benar
+        BE -> BE : jwt.sign({userId, email, role})
+        BE --> WEB : 200 {token, user:{id,name,email,role}}
+        deactivate BE
+        WEB -> WEB : Simpan token di localStorage\nSet Zustand auth state
+        WEB --> USR : Redirect Dashboard (sesuai role)
+      end
+    end
+  end
+end
+
+== Logout ==
+USR -> WEB : Klik tombol "Logout"
+WEB -> BE : POST /api/auth/logout\nAuthorization: Bearer {token}
+activate BE
+BE --> WEB : 200 OK
+deactivate BE
+WEB -> WEB : Hapus token dari localStorage\nClear Zustand auth state
+WEB --> USR : Redirect ke halaman Login
+@enduml

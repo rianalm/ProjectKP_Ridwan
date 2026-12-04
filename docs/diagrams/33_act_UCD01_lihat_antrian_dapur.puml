@@ -1,0 +1,47 @@
+@startuml 33_Activity_UCD01_Lihat_Antrian_Dapur
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #0055AA
+skinparam ActivityBackgroundColor #DAE8FC
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-D01: Lihat Antrian Pesanan Dapur\n(Dapur)
+
+|Dapur|
+start
+:Login ke POS Web (sebagai Dapur);
+:Buka KitchenPage;
+
+|Sistem|
+:GET /api/orders/queue → ambil semua\norder aktif (bukan completed/cancelled)\nORDER BY created_at ASC;
+:Tampilkan antrian:\n- Nomor Pesanan\n- Nomor Meja\n- Item + Qty + Catatan\n- Status & Waktu Masuk;
+
+|Dapur|
+:Join Socket.io room:kitchen;
+
+|Sistem|
+:Terhubung ke room:kitchen;
+
+|Dapur|
+:Memantau antrian pesanan;
+
+:Menerima notifikasi realtime\nevent "order:new" dari Socket.io;
+
+|Sistem|
+:Tampilkan pesanan baru\ndi antrian secara otomatis;
+
+|Dapur|
+:Melihat detail pesanan baru:\n- Semua item yang dipesan\n- Catatan khusus per item\n- Nomor meja / take-away;
+
+if (Menerima update status?) then (Ya)
+  |Sistem|
+  :Terima event "order:status_update"\ndari Socket.io;
+  :Update tampilan status\npesanan di antrian;
+  |Dapur|
+  :Lihat perubahan status\ndi antrian;
+else (Tidak)
+endif
+stop
+@enduml

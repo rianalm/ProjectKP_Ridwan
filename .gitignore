@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+.env
+.env.local
+.env.*.local
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+uploads/menus/*.jpg
+uploads/menus/*.png
+uploads/menus/*.jpeg
+uploads/menus/*.webp

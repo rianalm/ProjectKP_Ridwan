@@ -1,0 +1,68 @@
+@startuml 21_Activity_UCAK01_Generate_QR
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #007700
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-AK01: Generate QR Code Meja\n(Admin / Kasir)
+
+|Admin / Kasir|
+start
+:Login ke POS Web;
+:Buka "Manajemen Meja";
+
+|Sistem|
+:Tampilkan daftar meja beserta\nstatus & QR session aktif;
+
+|Admin / Kasir|
+if (Generate untuk?) then (Satu Meja)
+  :Klik "Generate QR" pada meja tertentu;
+
+  |Sistem|
+  :Terima POST /api/tables/:id/generate-qr;
+  :Cari meja di database;
+  if (Meja ada?) then (Tidak)
+    :Return 404 Not Found;
+    |Admin / Kasir|
+    :Tampil pesan error;
+    stop
+  else (Ya)
+  endif
+  :Deaktivasi semua QR session\nlama milik meja (is_active = false);
+  :Generate UUID baru → sessionToken;
+  :Bentuk URL:\n{CUSTOMER_APP_URL}/menu?token={sessionToken};
+  :QRCode.toDataURL(url) → base64 PNG;
+  :Hitung expiresAt (+1 tahun);
+  :INSERT INTO qr_sessions\n{tableId, sessionToken, qrCodeUrl,\nis_active:true, expiresAt};
+  :UPDATE tables SET status='occupied';
+  :Return 201 {session, qrUrl};
+
+  |Admin / Kasir|
+  :Tampilkan preview QR Code;
+  :Opsi Download / Print QR;
+
+else (Semua Meja Sekaligus)
+  :Klik "Generate Semua QR";
+
+  |Sistem|
+  :Terima POST /api/tables/generate-all-qr;
+  :Ambil semua meja dari database;
+  repeat
+    :Cek QR session aktif &\nbelum expired untuk meja ini;
+    if (Sudah ada QR aktif?) then (Ya)
+      :Tandai status: "skipped";
+    else (Tidak)
+      :Generate QR session baru;
+      :Tandai status: "generated";
+    endif
+  repeat while (Masih ada meja?) is (Ya)
+  :Return [{tableNumber, status}];
+
+  |Admin / Kasir|
+  :Tampil ringkasan:\njumlah generated vs skipped;
+endif
+stop
+@enduml

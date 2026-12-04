@@ -1,0 +1,58 @@
+@startuml 39_Activity_UCC02_Lihat_Cari_Menu
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #996600
+skinparam ActivityBackgroundColor #FFF2CC
+skinparam ActivityDiamondBackgroundColor #FFE6CC
+
+title Activity Diagram — UC-C02: Lihat & Cari Menu\n(Customer)
+
+|Customer|
+start
+:Halaman menu digital terbuka\nsetelah QR session valid (UC-C01);
+
+|Sistem|
+:GET /api/menus?onlyAvailable=true\n→ ambil semua menu tersedia;
+:GET /api/menu-categories\n→ ambil semua kategori aktif;
+:Tampilkan menu berdasarkan kategori:\n- Nama, Deskripsi, Harga, Foto\n- Badge "Habis" jika tidak tersedia;
+
+|Customer|
+:Melihat daftar menu per kategori;
+
+if (Ingin filter per kategori?) then (Ya)
+  :Klik tab kategori\n(Kopi / Non-Kopi / Makanan / dll);
+  |Sistem|
+  :Filter tampilan menu\nsesuai kategori dipilih;
+  |Customer|
+  :Melihat menu kategori tersebut;
+else (Tidak)
+endif
+
+if (Ingin cari menu?) then (Ya)
+  :Ketik nama menu\ndi kolom pencarian;
+  |Sistem|
+  :Filter menu secara client-side\nsesuai keyword yang diketik;
+  |Customer|
+  :Melihat hasil pencarian;
+  if (Menu ditemukan?) then (Tidak)
+    :Tampil "Menu tidak ditemukan";
+    :Hapus keyword → kembali tampil semua;
+  else (Ya)
+  endif
+else (Tidak)
+endif
+
+if (Lihat detail menu?) then (Ya)
+  :Klik item menu;
+  |Sistem|
+  :GET /api/menus/:id → detail menu\n(nama, deskripsi lengkap, harga, foto);
+  |Customer|
+  :Melihat detail menu;
+else (Tidak)
+endif
+
+:Pilih menu untuk dipesan\n→ lanjut ke UC-C03 (Keranjang);
+stop
+@enduml

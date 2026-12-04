@@ -1,0 +1,65 @@
+@startuml 05_Activity_UCA01_Kelola_User
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A01: Kelola User\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Manajemen User";
+
+|Sistem|
+:GET /api/users → tampilkan\ndaftar user (nama, email, role, status);
+
+|Admin|
+if (Aksi?) then (Tambah User)
+  :Klik "Tambah User";
+  :Isi form: nama, email,\npassword, role;
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input (Zod);
+  if (Valid?) then (Tidak)
+    :Return 400 error;
+    |Admin|
+    :Perbaiki input;
+    stop
+  else (Ya)
+  endif
+  :bcrypt.hash(password, 12);
+  :INSERT INTO users;
+  :Return 201 user baru;
+  |Admin|
+  :Notifikasi "User ditambahkan";
+
+else if (Aksi?) then (Edit User)
+  :Klik "Edit" pada user;
+  :Ubah nama / role / isActive;
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input;
+  if (Ada ubah password?) then (Ya)
+    :bcrypt.hash(newPassword, 12);
+  else (Tidak)
+  endif
+  :UPDATE users SET ... WHERE id=?;
+  :Return 200 user terbaru;
+  |Admin|
+  :Notifikasi "User diperbarui";
+
+else (Nonaktifkan User)
+  :Klik "Nonaktifkan";
+  :Konfirmasi dialog;
+  |Sistem|
+  :UPDATE users SET is_active=false;
+  :Return 200;
+  |Admin|
+  :Notifikasi "User dinonaktifkan";
+endif
+stop
+@enduml

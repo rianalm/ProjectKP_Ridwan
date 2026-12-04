@@ -1,0 +1,56 @@
+@startuml 28_Sequence_UCAK04_Update_Status_Pesanan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #007700
+skinparam ParticipantBackgroundColor #D5E8D4
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-AK04: Update Status Pesanan\n(Admin / Kasir)
+
+actor "Admin/Kasir" as STF
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Socket.io\nServer" as SOC
+participant "Customer\nWeb" as CWB
+database "PostgreSQL" as DB
+
+STF -> WEB : Klik tombol status\n(misal: "Konfirmasi" / "Selesai")
+WEB -> BE : PATCH /api/orders/:id/status\n{status: "confirmed" / "completed" / ...}
+activate BE
+BE -> AUTH : authenticate()\nauthorize('admin','kasir','dapur')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+BE -> DB : SELECT * FROM orders WHERE id=?
+DB --> BE : order {id, status, tableId}
+alt Order tidak ditemukan
+  BE --> WEB : 404 Not Found
+  WEB --> STF : Tampil error
+else
+  BE -> BE : Cek ORDER_STATUS_FLOW:\nallowed = flow[currentStatus]
+  alt Transisi tidak valid
+    BE --> WEB : 400\n"Cannot transition from X to Y"
+    WEB --> STF : Tampil pesan error
+  else Transisi valid
+    BE -> DB : UPDATE orders\nSET status=? WHERE id=?
+    DB --> BE : order terbaru
+    BE -> SOC : SocketEmitter.orderStatusUpdate\n(orderId, status, tableId)
+    SOC -> WEB : emit 'order:status_update'\nke room:kasir & room:kitchen
+    SOC -> CWB : emit 'order:status_update'\nke room:table:{tableId}
+    CWB --> CWB : Update tampilan\nstatus pesanan pelanggan
+    alt Status = 'ready'
+      BE -> SOC : SocketEmitter.kitchenOrderReady(orderId)
+      SOC -> WEB : emit 'kitchen:order_ready'\nke room:kasir
+      WEB --> STF : Notifikasi popup\n"Pesanan siap diantar!"
+    end
+    BE --> WEB : 200 OK {order updated}
+    deactivate BE
+    WEB --> STF : Status berubah di antrian
+  end
+end
+@enduml

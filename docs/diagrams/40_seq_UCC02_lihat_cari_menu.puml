@@ -1,0 +1,57 @@
+@startuml 40_Sequence_UCC02_Lihat_Cari_Menu
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #996600
+skinparam ParticipantBackgroundColor #FFF2CC
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFE6CC
+
+title Sequence Diagram — UC-C02: Lihat & Cari Menu\n(Customer)
+
+actor "Customer" as CST
+participant "Customer Web\n(MenuPage)" as WEB
+participant "Backend\n(Express)" as BE
+database "PostgreSQL" as DB
+
+== Load Menu & Kategori ==
+WEB -> BE : GET /api/menu-categories?onlyActive=true
+activate BE
+BE -> DB : SELECT * FROM menu_categories\nWHERE is_active=true\nORDER BY display_order
+DB --> BE : [categories]
+BE --> WEB : 200 OK [categories]
+deactivate BE
+
+WEB -> BE : GET /api/menus?onlyAvailable=true
+activate BE
+BE -> DB : SELECT menus WITH category\nWHERE is_available=true\nORDER BY category.display_order, name
+DB --> BE : [menus]
+BE --> WEB : 200 OK [menus]
+deactivate BE
+
+WEB --> CST : Tampilkan menu per kategori\n(nama, foto, harga, deskripsi)
+
+== Filter Kategori ==
+CST -> WEB : Klik tab kategori tertentu
+WEB -> WEB : Filter state menus\nby categoryId (client-side)
+WEB --> CST : Tampil menu kategori terpilih
+
+== Cari Menu ==
+CST -> WEB : Ketik keyword di search bar
+WEB -> WEB : Filter state menus\nby name.includes(keyword) (client-side)
+WEB --> CST : Tampil hasil pencarian realtime
+
+== Lihat Detail Menu ==
+CST -> WEB : Klik item menu
+WEB -> BE : GET /api/menus/:id
+activate BE
+BE -> DB : SELECT * FROM menus\nWHERE id=? WITH category
+DB --> BE : menu detail
+BE --> WEB : 200 OK {menu detail}
+deactivate BE
+WEB --> CST : Tampil modal/halaman detail menu\n(deskripsi lengkap, harga, foto)
+CST -> WEB : Klik "Tambah ke Keranjang"\n→ lanjut UC-C03
+@enduml

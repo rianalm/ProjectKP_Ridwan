@@ -1,0 +1,70 @@
+@startuml 31_Activity_UCK01_Input_Pesanan_Manual
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #005500
+skinparam ActivityBackgroundColor #CCFFCC
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-K01: Input Pesanan Manual (POS)\n(Kasir)
+
+|Kasir|
+start
+:Login ke POS Web (sebagai Kasir);
+:Buka "Pesanan Baru" di KasirPage;
+
+|Sistem|
+:GET /api/menus?onlyAvailable=true\n→ tampilkan daftar menu tersedia;
+:GET /api/tables → daftar meja;
+
+|Kasir|
+:Pilih tipe pesanan;
+if (Tipe?) then (Dine-In)
+  :Pilih nomor meja dari daftar;
+else (Take-Away)
+  :Input nama pelanggan;
+endif
+
+:Pilih item menu dari daftar;
+:Atur jumlah (qty);
+:Tambahkan catatan item (opsional);
+
+if (Tambah item lagi?) then (Ya)
+  :Kembali pilih menu;
+else (Tidak)
+endif
+
+:Review daftar pesanan\n(item, qty, harga, subtotal);
+:Klik "Buat Pesanan";
+
+|Sistem|
+:Validasi input (Zod);
+if (Valid?) then (Tidak)
+  :Return 400 error;
+  |Kasir|
+  :Perbaiki input;
+  stop
+else (Ya)
+endif
+:Fetch harga menu terkini dari DB;
+:Validasi ketersediaan semua item;
+if (Ada item tidak tersedia?) then (Ya)
+  :Return 400 "Items not available";
+  |Kasir|
+  :Tampil error, hapus item;
+  stop
+else (Tidak)
+endif
+:Ambil tax_enabled & tax_rate\ndari settings;
+:Hitung subtotal, taxAmount, totalAmount;
+:Prisma.$transaction:\n- INSERT INTO orders\n- INSERT INTO order_items\n- Kurangi stockCount (jika ada);
+:Broadcast Socket.io "order:new"\nke room:kasir & room:kitchen;
+:Return 201 order baru;
+
+|Kasir|
+:Tampil konfirmasi:\n"Pesanan #XXX berhasil dibuat";
+:Nomor pesanan ditampilkan;
+:Diarahkan ke pilihan pembayaran;
+stop
+@enduml

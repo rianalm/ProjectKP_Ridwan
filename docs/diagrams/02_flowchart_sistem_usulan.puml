@@ -1,0 +1,90 @@
+@startuml 02_Flowchart_Sistem_Usulan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #333333
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Flowchart Sistem Usulan\n(POS Web + QR Self-Order — Kopilivium)
+
+|Pelanggan|
+start
+:Pelanggan datang & duduk di meja;
+
+fork
+  ' ── JALUR QR SELF-ORDER ──
+  :Scan QR Code di meja\ndengan smartphone;
+  :Browser buka Customer Web App;
+
+  |Sistem|
+  :Validasi QR session token\n(GET /api/qr-sessions/validate/:token);
+  if (Token valid?) then (Tidak)
+    :Tampilkan pesan error;
+    stop
+  else (Ya)
+  endif
+  :Tampilkan halaman menu digital;
+
+  |Pelanggan|
+  :Pilih menu, atur qty, tambah ke keranjang;
+  :Review keranjang → Checkout;
+  :Isi nama → pilih metode bayar;
+
+  if (Metode bayar?) then (Cash)
+    |Sistem|
+    :Buat order status "pending";
+    :Broadcast ke kasir & dapur\n(Socket.io);
+    |Kasir|
+    :Terima notifikasi order baru;
+    :Konfirmasi pembayaran cash;
+  else (Digital / Midtrans)
+    |Sistem|
+    :Buat Midtrans Snap token;
+    |Pelanggan|
+    :Lakukan pembayaran\n(QRIS / Transfer VA);
+    |Sistem|
+    :Terima webhook Midtrans;
+    :Validasi signature SHA512;
+    :Update status payment = "paid";
+  endif
+
+fork again
+  ' ── JALUR POS MANUAL ──
+  |Kasir|
+  :Login ke POS Web;
+  :Buka "Pesanan Baru";
+  :Pilih meja / take-away;
+  :Pilih menu + qty;
+  :Klik "Buat Pesanan";
+
+  |Sistem|
+  :Buat order & hitung pajak;
+  :Broadcast ke dapur (Socket.io);
+
+  |Kasir|
+  :Proses pembayaran\n(Cash / Midtrans);
+
+end fork
+
+|Sistem|
+:Update order status\n"pending" → "confirmed";
+:Notifikasi realtime ke dapur;
+
+|Dapur|
+:Terima notifikasi order;
+:Proses masak → update "preparing";
+:Selesai masak → update "ready";
+
+|Kasir|
+:Terima notifikasi "pesanan siap";
+:Antar pesanan ke meja;
+:Update status "completed";
+
+|Sistem|
+:Data transaksi tersimpan di DB;
+:Tersedia di laporan penjualan;
+
+stop
+@enduml

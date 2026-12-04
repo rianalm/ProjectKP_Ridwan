@@ -1,0 +1,49 @@
+@startuml 07_Activity_UCA02_Tambah_Meja
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A02: Tambah Meja\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Manajemen Meja";
+
+|Sistem|
+:Tampilkan daftar meja beserta status;
+
+|Admin|
+:Klik tombol "Tambah Meja";
+:Isi form:\n- Nomor Meja\n- Kapasitas;
+:Klik "Simpan";
+
+|Sistem|
+:Validasi input (Zod);
+if (Valid?) then (Tidak)
+  :Return 400 error validasi;
+  |Admin|
+  :Perbaiki input;
+  stop
+else (Ya)
+endif
+:Cek keunikan nomor meja;
+if (Nomor meja sudah ada?) then (Ya)
+  :Return 400\n"Table number already exists";
+  |Admin|
+  :Tampil pesan error;
+  stop
+else (Tidak)
+endif
+:INSERT INTO tables\n{tableNumber, capacity, status:'available'};
+:Return 201 meja baru;
+
+|Admin|
+:Notifikasi "Meja berhasil ditambahkan";
+:Meja baru muncul di daftar\ndengan status "available";
+stop
+@enduml

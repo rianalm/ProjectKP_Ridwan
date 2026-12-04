@@ -1,0 +1,51 @@
+@startuml 09_Activity_UCA03_Edit_Hapus_Meja
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A03: Edit & Hapus Meja\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Manajemen Meja";
+:Pilih meja dari daftar;
+
+if (Aksi?) then (Edit)
+  :Klik ikon "Edit" pada meja;
+  :Ubah nomor meja dan/atau kapasitas;
+  :Klik "Simpan";
+
+  |Sistem|
+  :Validasi input (Zod);
+  if (Valid?) then (Tidak)
+    :Return 400 error;
+    |Admin|
+    :Perbaiki input;
+    stop
+  else (Ya)
+  endif
+  :UPDATE tables SET ...\nWHERE id=?;
+  :Return 200 meja terbaru;
+
+  |Admin|
+  :Notifikasi "Meja berhasil diperbarui";
+
+else (Hapus)
+  :Klik "Hapus" pada meja;
+  :Konfirmasi dialog;
+
+  |Sistem|
+  :DELETE FROM tables WHERE id=?;
+  :Return 200;
+
+  |Admin|
+  :Notifikasi "Meja berhasil dihapus";
+  :Meja hilang dari daftar;
+endif
+stop
+@enduml

@@ -1,0 +1,46 @@
+@startuml 25_Activity_UCAK03_Lihat_Antrian_Pesanan
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #007700
+skinparam ActivityBackgroundColor #D5E8D4
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-AK03: Lihat & Kelola Antrian Pesanan\n(Admin / Kasir)
+
+|Admin / Kasir|
+start
+:Login ke POS Web;
+:Buka halaman "Antrian Pesanan";
+
+|Sistem|
+:GET /api/orders/queue → ambil semua\norder aktif (bukan completed/cancelled)\nORDER BY created_at ASC;
+:Join ke Socket.io room:kasir;
+:Tampilkan antrian pesanan:\n- Nomor Pesanan\n- Nomor Meja / Nama Customer\n- Items & Qty\n- Status\n- Waktu masuk;
+
+|Admin / Kasir|
+:Memantau antrian pesanan;
+
+:Menerima notifikasi realtime\n(Socket.io event "order:new"\ndan "order:status_update");
+
+if (Lihat detail pesanan?) then (Ya)
+  :Klik pesanan tertentu;
+  |Sistem|
+  :GET /api/orders/:id → detail lengkap\n(items, table, payment status);
+  |Admin / Kasir|
+  :Melihat detail lengkap pesanan;
+else (Tidak)
+endif
+
+if (Filter pesanan?) then (Ya)
+  :Set filter:\n- Status pesanan\n- Tanggal\n- Sumber (QR / POS);
+  |Sistem|
+  :GET /api/orders?status=...&date=...;
+  :Return daftar pesanan terfilter;
+  |Admin / Kasir|
+  :Melihat pesanan sesuai filter;
+else (Tidak)
+endif
+stop
+@enduml

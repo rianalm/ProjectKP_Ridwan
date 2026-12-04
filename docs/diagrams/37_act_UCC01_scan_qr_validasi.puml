@@ -1,0 +1,57 @@
+@startuml 37_Activity_UCC01_Scan_QR_Validasi
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #996600
+skinparam ActivityBackgroundColor #FFF2CC
+skinparam ActivityDiamondBackgroundColor #FFE6CC
+
+title Activity Diagram — UC-C01: Scan QR & Validasi Sesi\n(Customer)
+
+|Customer|
+start
+:Duduk di meja Kopilivium;
+:Scan QR Code menggunakan\nkamera smartphone;
+:Browser otomatis membuka\nCustomer Web App dengan URL:\n{APP_URL}/menu?token={sessionToken};
+
+|Sistem|
+:Baca sessionToken dari URL param;
+:GET /api/qr-sessions/validate/:token;
+:Cari QrSession di database\nWHERE session_token = ?;
+
+if (Session ditemukan?) then (Tidak)
+  :Return 404 "Invalid QR code";
+  |Customer|
+  :Tampil halaman error\n"QR tidak valid";
+  :Hubungi pelayan untuk\ngenerate QR baru;
+  stop
+else (Ya)
+endif
+
+if (is_active = false?) then (Ya)
+  :Return 400 "QR deactivated";
+  |Customer|
+  :Tampil error "QR tidak aktif";
+  stop
+else (Tidak)
+endif
+
+if (expires_at < sekarang?) then (Ya)
+  :Auto-set is_active = false;
+  :Return 400 "QR expired";
+  |Customer|
+  :Tampil error "QR kadaluarsa";
+  :Hubungi pelayan;
+  stop
+else (Tidak)
+endif
+
+:Return 200 {sessionId,\ntable:{id, tableNumber, capacity},\nexpiresAt};
+
+|Customer|
+:Simpan sessionId & tableId\ndi state (Zustand store);
+:Join Socket.io room:table:{tableId};
+:Diarahkan ke halaman menu digital;
+stop
+@enduml

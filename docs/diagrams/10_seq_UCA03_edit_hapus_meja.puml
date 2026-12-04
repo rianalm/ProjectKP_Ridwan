@@ -1,0 +1,45 @@
+@startuml 10_Sequence_UCA03_Edit_Hapus_Meja
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A03: Edit & Hapus Meja\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Edit Meja ==
+ADM -> WEB : Klik "Edit" pada meja → ubah data
+WEB -> BE : PUT /api/tables/:id\n{tableNumber, capacity}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+BE -> DB : UPDATE tables SET table_number=?,\ncapacity=? WHERE id=?
+DB --> BE : table terbaru
+BE --> WEB : 200 OK {table}
+deactivate BE
+WEB --> ADM : Notifikasi "Meja diperbarui"
+
+== Hapus Meja ==
+ADM -> WEB : Klik "Hapus" → Konfirmasi dialog
+WEB -> BE : DELETE /api/tables/:id
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : DELETE FROM tables WHERE id=?
+DB --> BE : OK
+BE --> WEB : 200 OK
+deactivate BE
+WEB --> ADM : Notifikasi "Meja dihapus"\nMeja hilang dari list
+@enduml

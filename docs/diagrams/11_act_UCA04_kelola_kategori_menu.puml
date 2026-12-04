@@ -1,0 +1,68 @@
+@startuml 11_Activity_UCA04_Kelola_Kategori_Menu
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A04: Kelola Kategori Menu\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Manajemen Menu" → tab "Kategori";
+
+|Sistem|
+:GET /api/menu-categories → tampilkan\ndaftar kategori beserta jumlah menu;
+
+|Admin|
+if (Aksi?) then (Tambah Kategori)
+  :Klik "Tambah Kategori";
+  :Isi nama, deskripsi, urutan tampil;
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input (Zod);
+  if (Valid?) then (Tidak)
+    :Return 400;
+    |Admin|
+    :Perbaiki input;
+    stop
+  else (Ya)
+  endif
+  :INSERT INTO menu_categories;
+  :Return 201;
+  |Admin|
+  :Notifikasi "Kategori ditambahkan";
+
+else if (Aksi?) then (Edit Kategori)
+  :Klik "Edit" pada kategori;
+  :Ubah nama / deskripsi / urutan;
+  :Klik "Simpan";
+  |Sistem|
+  :Validasi input;
+  :UPDATE menu_categories SET ...;
+  :Return 200;
+  |Admin|
+  :Notifikasi "Kategori diperbarui";
+
+else (Hapus Kategori)
+  :Klik "Hapus" pada kategori;
+  :Konfirmasi dialog;
+  |Sistem|
+  :Cek apakah kategori\nmasih punya item menu;
+  if (Ada menu?) then (Ya)
+    :Return 400\n"Cannot delete — has menu items";
+    |Admin|
+    :Tampil pesan error;
+    stop
+  else (Tidak)
+  endif
+  :DELETE FROM menu_categories;
+  :Return 200;
+  |Admin|
+  :Notifikasi "Kategori dihapus";
+endif
+stop
+@enduml

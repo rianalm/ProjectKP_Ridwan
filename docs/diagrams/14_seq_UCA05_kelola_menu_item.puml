@@ -1,0 +1,87 @@
+@startuml 14_Sequence_UCA05_Kelola_Menu_Item
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A05: Kelola Menu Item\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+participant "Multer\n(Upload)" as MLT
+database "PostgreSQL" as DB
+
+== Lihat Menu ==
+ADM -> WEB : Buka tab "Menu"
+WEB -> BE : GET /api/menus
+activate BE
+BE -> DB : SELECT menus WITH category\nORDER BY category.display_order, name
+DB --> BE : [menus]
+BE --> WEB : 200 OK [menus]
+deactivate BE
+WEB --> ADM : Tampilkan daftar menu
+
+== Tambah Menu ==
+ADM -> WEB : Klik "Tambah" → isi form + upload foto
+WEB -> BE : POST /api/menus (multipart/form-data)
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> MLT : Proses upload file
+MLT -> MLT : Simpan ke /uploads/menus/
+MLT --> BE : imageUrl
+BE -> BE : Zod validation
+BE -> DB : INSERT INTO menus\n{name,categoryId,price,description,\nstockCount,isAvailable,imageUrl}
+DB --> BE : menu baru + kategori
+BE --> WEB : 201 Created {menu}
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Edit Menu ==
+ADM -> WEB : Klik Edit → ubah data → Simpan
+WEB -> BE : PUT /api/menus/:id (multipart)
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+alt Ada gambar baru
+  BE -> MLT : Upload gambar baru
+  MLT --> BE : imageUrl baru
+end
+BE -> DB : UPDATE menus SET ... WHERE id=?
+DB --> BE : menu terbaru
+BE --> WEB : 200 OK {menu}
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Toggle Ketersediaan ==
+ADM -> WEB : Klik toggle is_available
+WEB -> BE : PUT /api/menus/:id {isAvailable: bool}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : UPDATE menus SET is_available=?
+DB --> BE : OK
+BE --> WEB : 200 OK
+deactivate BE
+WEB --> ADM : Status berubah di list
+
+== Hapus Menu ==
+ADM -> WEB : Klik "Hapus" → Konfirmasi
+WEB -> BE : DELETE /api/menus/:id
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : DELETE FROM menus WHERE id=?
+DB --> BE : OK
+BE --> WEB : 200 OK
+deactivate BE
+WEB --> ADM : Notifikasi "Menu dihapus"
+@enduml

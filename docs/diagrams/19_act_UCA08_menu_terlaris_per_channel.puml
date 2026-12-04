@@ -1,0 +1,44 @@
+@startuml 19_Activity_UCA08_Menu_Terlaris_Per_Channel
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #CC0000
+skinparam ActivityBackgroundColor #FFE6E6
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-A08: Lihat Menu Terlaris & Laporan Per Channel\n(Admin)
+
+|Admin|
+start
+:Login ke POS Web (sebagai Admin);
+:Buka menu "Laporan";
+:Set rentang tanggal;
+
+if (Jenis laporan?) then (Menu Terlaris)
+  :Klik "Menu Terlaris";
+
+  |Sistem|
+  :GET /api/reports/top-menus\n?startDate=...&endDate=...&limit=10;
+  :GroupBy menuId & menuName\npada order_items;
+  :SUM(quantity, subtotal)\nper menu item;
+  :Urutkan DESC by quantity;
+  :Return top 10 menu;
+
+  |Admin|
+  :Melihat tabel menu terlaris:\n- Nama menu\n- Total terjual (qty)\n- Total revenue;
+
+else (Per Channel)
+  :Klik "Per Channel";
+
+  |Sistem|
+  :GET /api/reports/by-channel;
+  :Aggregate orders by order_source\n(qr_self_order vs pos_manual);
+  :Return {orders, revenue} per channel;
+
+  |Admin|
+  :Melihat perbandingan:\n- QR Self-Order: total pesanan & revenue\n- POS Manual: total pesanan & revenue;
+  :Render chart perbandingan\n(PieChart / BarChart);
+endif
+stop
+@enduml

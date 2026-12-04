@@ -1,0 +1,70 @@
+@startuml 03_Activity_UC00_Login_Logout
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ActivityBorderColor #336699
+skinparam ActivityBackgroundColor #DAE8FC
+skinparam ActivityDiamondBackgroundColor #FFF2CC
+
+title Activity Diagram — UC-00: Login & Logout\n(Admin / Kasir / Dapur)
+
+|Pengguna|
+start
+:Buka POS Web Application;
+:Akses halaman Login;
+:Input Email dan Password;
+:Klik tombol "Login";
+
+|Sistem (Backend)|
+:Terima POST /api/auth/login;
+:Validasi format input (Zod);
+if (Format valid?) then (Tidak)
+  :Return 400 error validasi;
+  |Pengguna|
+  :Tampil pesan error;
+  stop
+else (Ya)
+endif
+:Cari user by email di DB;
+if (User ditemukan?) then (Tidak)
+  :Return 401 Unauthorized;
+  |Pengguna|
+  :Tampil "Email/password salah";
+  stop
+else (Ya)
+endif
+:Cek isActive user;
+if (Aktif?) then (Tidak)
+  :Return 401 "Akun dinonaktifkan";
+  |Pengguna|
+  :Tampil pesan akun nonaktif;
+  stop
+else (Ya)
+endif
+:bcrypt.compare(password, hash);
+if (Password cocok?) then (Tidak)
+  :Return 401 Unauthorized;
+  |Pengguna|
+  :Tampil "Email/password salah";
+  stop
+else (Ya)
+endif
+:jwt.sign({userId, email, role});
+:Return 200 {token, user};
+
+|Pengguna|
+:Simpan token di localStorage;
+:Redirect ke Dashboard sesuai role;
+:Gunakan sistem sesuai hak akses;
+
+:Klik tombol "Logout";
+
+|Sistem (Backend)|
+:Terima POST /api/auth/logout;
+
+|Pengguna|
+:Hapus token dari localStorage;
+:Redirect ke halaman Login;
+stop
+@enduml

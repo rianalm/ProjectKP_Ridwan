@@ -1,0 +1,74 @@
+@startuml 12_Sequence_UCA04_Kelola_Kategori_Menu
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam SequenceArrowThickness 1.5
+skinparam ParticipantBorderColor #CC0000
+skinparam ParticipantBackgroundColor #FFE6E6
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FEFECE
+skinparam NoteBackgroundColor #FFFACD
+
+title Sequence Diagram — UC-A04: Kelola Kategori Menu\n(Admin)
+
+actor "Admin" as ADM
+participant "POS Web\n(React)" as WEB
+participant "Backend\n(Express)" as BE
+participant "Auth\nMiddleware" as AUTH
+database "PostgreSQL" as DB
+
+== Lihat Kategori ==
+ADM -> WEB : Buka tab "Kategori Menu"
+WEB -> BE : GET /api/menu-categories
+activate BE
+BE -> DB : SELECT menu_categories WITH COUNT(menus)\nORDER BY display_order
+DB --> BE : [kategori + jumlah menu]
+BE --> WEB : 200 OK [categories]
+deactivate BE
+WEB --> ADM : Tampilkan daftar kategori
+
+== Tambah Kategori ==
+ADM -> WEB : Klik "Tambah" → isi form
+WEB -> BE : POST /api/menu-categories\n{name, description, displayOrder}
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> BE : Zod validation
+BE -> DB : INSERT INTO menu_categories
+DB --> BE : kategori baru
+BE --> WEB : 201 Created
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Edit Kategori ==
+ADM -> WEB : Klik Edit → ubah data → Simpan
+WEB -> BE : PUT /api/menu-categories/:id
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : UPDATE menu_categories SET ... WHERE id=?
+DB --> BE : kategori terbaru
+BE --> WEB : 200 OK
+deactivate BE
+WEB --> ADM : Notifikasi sukses
+
+== Hapus Kategori ==
+ADM -> WEB : Klik "Hapus" → Konfirmasi
+WEB -> BE : DELETE /api/menu-categories/:id
+activate BE
+BE -> AUTH : authenticate() + authorize('admin')
+AUTH --> BE : OK
+BE -> DB : SELECT COUNT(*) FROM menus\nWHERE category_id = ?
+DB --> BE : count
+alt count > 0
+  BE --> WEB : 400 "Cannot delete — has menu items"
+  WEB --> ADM : Tampil pesan error
+else count = 0
+  BE -> DB : DELETE FROM menu_categories WHERE id=?
+  DB --> BE : OK
+  BE --> WEB : 200 OK
+  deactivate BE
+  WEB --> ADM : Notifikasi "Kategori dihapus"
+end
+@enduml
